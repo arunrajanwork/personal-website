@@ -101,8 +101,8 @@ export default function Personal() {
         </div>
       </div>
       <section className="section-block reading-section" aria-labelledby="reading-title">
-        <h2 id="reading-title">Books I’ve read</h2>
-        <p className="section-intro">A selection from my reading across literature, philosophy, technology, and the way we think and live.</p>
+        <h2 id="reading-title">My little library</h2>
+        <p className="section-intro">A collection of books I’ve read or started reading, spanning literature, philosophy, technology, and the way we think and live.</p>
         <div className="reading-grid">
           {readingGroups.map((group) => (
             <section key={group.category} className="reading-group">
