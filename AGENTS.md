@@ -11,3 +11,7 @@ Build a personal engineering website for Arun Rajan, at learnwitharunrajan.com.
 - AWS and Oracle Cloud Infrastructure (OCI) are the primary clouds for future systems projects. Estimate costs before provisioning billable resources.
 - Keep credentials, private information, and employer-confidential material out of the public repository.
 - Verify builds before deployment. Use factual content and clearly distinguish proposed projects from completed work.
+
+## Technical writing
+
+- Include a Key Takeaways section with three or four substantive core learnings near the end of every article, immediately before the references when present.
