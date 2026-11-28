@@ -15,3 +15,5 @@ Build a personal engineering website for Arun Rajan, at learnwitharunrajan.com.
 ## Technical writing
 
 - Include a Key Takeaways section with three or four substantive core learnings near the end of every article, immediately before the references when present.
+
+- Organize writing and projects into Distributed Systems & Cloud, AI Infrastructure, and Agentic Engineering tracks. Label planned work clearly.

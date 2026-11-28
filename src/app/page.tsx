@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { github, linkedin, projectIdeas, siteUrl } from "../lib/site";
+import { github, linkedin, researchTracks, siteUrl } from "../lib/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -24,7 +24,7 @@ export default function Home() {
         <div>
           <p className="eyebrow">A personal engineering journal</p>
           <h1>Learning<br />by <em>building.</em></h1>
-          <p className="hero-copy">Exploring distributed systems, cloud infrastructure, and data engineering through practical experiments, thoughtful design, and shared discoveries.</p>
+          <p className="hero-copy">Exploring distributed systems, AI infrastructure, and the evolving role of software engineers who design, direct, and verify AI agents through research and hands-on experiments.</p>
           <div className="actions">
             <Link className="primary-button" href="/projects">Explore the Systems Lab</Link>
             <Link className="text-link" href="/blog">Read the journal</Link>
@@ -42,19 +42,21 @@ export default function Home() {
           </div>
         </aside>
       </section>
-      <section className="section-block" aria-labelledby="lab-title">
+      <section className="section-block" aria-labelledby="tracks-title">
         <div className="section-heading">
-          <div><p className="eyebrow">Systems Lab</p><h2 id="lab-title">From design to deployment</h2></div>
-          <Link className="text-link" href="/projects">View the roadmap</Link>
+          <div><p className="eyebrow">Research &amp; experiments</p><h2 id="tracks-title">Three tracks of inquiry</h2></div>
         </div>
-        <p className="section-intro">A growing collection of planned systems experiments on AWS and OCI, with an emphasis on reproducible results and trade-offs.</p>
-        <div className="project-grid">
-          {projectIdeas.map((project) => (
-            <article className="project-card" key={project.title}>
-              <span className="status">Planned</span>
-              <h3>{project.title}</h3>
-              <p>{project.description}</p>
-              <small>{project.topics}</small>
+        <p className="section-intro">Each track connects technical writing with hands-on research, reproducible experiments, and the architectural trade-offs behind real systems.</p>
+        <div className="project-grid research-grid">
+          {researchTracks.map((track) => (
+            <article className="project-card track-card" key={track.id}>
+              <h3>{track.title}</h3>
+              <p>{track.description}</p>
+              <ul className="track-topics">{track.topics.map((topic) => <li key={topic}>{topic}</li>)}</ul>
+              <div className="track-links">
+                <Link href={`/blog#${track.id}`}>Writing</Link>
+                <Link href={`/projects#${track.id}`}>Projects</Link>
+              </div>
             </article>
           ))}
         </div>
@@ -63,7 +65,7 @@ export default function Home() {
         <div>
           <p className="eyebrow">Writing</p>
           <h2>Notes from the workbench</h2>
-          <p className="section-intro">Explore architectural decisions, failure modes, and trade-offs in real distributed systems.</p>
+          <p className="section-intro">Explore architecture, failure modes, AI systems, and the changing practice of software engineering.</p>
         </div>
         <Link className="text-link" href="/blog/why-cloud-systems-separate-control-plane-and-data-plane">Read the latest article</Link>
       </section>
