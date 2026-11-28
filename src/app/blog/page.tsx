@@ -22,13 +22,7 @@ export default function Blog() {
               <p>How local state, delegated authority and independent failure boundaries help distributed systems keep serving workloads during infrastructure failures.</p>
               <p><Link className="text-link" href="/blog/why-cloud-systems-separate-control-plane-and-data-plane">Read the article</Link></p>
             </article>
-          ) : (
-            <article className="list-item">
-              <span className="status">Planned</span>
-              <h3>{track.plannedArticle}</h3>
-              <p>Topics under investigation: {track.topics.join(" · ")}.</p>
-            </article>
-          )}
+          ) : null}
         </section>
       ))}
     </SectionPage>

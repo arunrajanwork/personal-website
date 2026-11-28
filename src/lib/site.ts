@@ -12,56 +12,24 @@ export const navigation = [
   { href: "/resume", label: "Resume" },
 ];
 
-export const projectIdeas = [
-  {
-    title: "Distributed rate limiter",
-    description: "Build a service that enforces request quotas across multiple application instances.",
-    topics: "Concurrency · Redis / Valkey · consistency",
-  },
-  {
-    title: "Real-time ad analytics",
-    description: "Ingest event streams and explore aggregation, partitioning, and query latency.",
-    topics: "Kafka · stream processing · OLAP",
-  },
-  {
-    title: "Distributed key-value store",
-    description: "Explore data partitioning, replication, and behavior when nodes fail.",
-    topics: "Consistent hashing · replication · fault tolerance",
-  },
-];
-
 export const researchTracks = [
   {
     id: "distributed-systems",
     title: "Distributed Systems & Cloud",
     description: "Explore how large-scale services manage state, coordinate work, and remain reliable under failure.",
     topics: ["Consistency and replication", "Storage and streaming", "Cloud architecture and resilience"],
-    plannedArticle: "Designing resilient distributed services",
-    projects: projectIdeas,
   },
   {
     id: "ai-infrastructure",
     title: "AI Infrastructure",
     description: "Study the systems behind AI applications, from data ingestion and retrieval to serving models efficiently.",
     topics: ["Retrieval-augmented generation", "Vector search and embeddings", "Inference and evaluation"],
-    plannedArticle: "Why RAG systems fail",
-    projects: [
-      { title: "RAG evaluation framework", description: "Measure retrieval relevance and answer quality against a reproducible dataset.", topics: "Retrieval · evaluation · observability" },
-      { title: "Vector search benchmark", description: "Compare index strategies and explore the trade-offs among recall, latency, and memory.", topics: "Embeddings · indexing · ANN" },
-      { title: "Embedding ingestion pipeline", description: "Build a distributed pipeline and measure throughput, latency, and recovery behavior.", topics: "Data pipelines · embeddings · scalability" },
-    ],
   },
   {
     id: "agentic-engineering",
     title: "Agentic Engineering",
     description: "Investigate how engineers can direct teams of AI agents, coordinate their work, and verify their results.",
     topics: ["Agent orchestration", "Durable execution and context", "Verification and human oversight"],
-    plannedArticle: "Why AI agents need control planes",
-    projects: [
-      { title: "Agent orchestration workflow", description: "Coordinate scoped software development tasks with explicit human review and validation.", topics: "Task decomposition · coordination · review" },
-      { title: "Agent execution state", description: "Explore checkpoints, retries, and resumable execution for long-running tasks.", topics: "State machines · durability · recovery" },
-      { title: "AI-generated code evaluation", description: "Measure code quality and correctness using reproducible tests and human review.", topics: "Evaluation · testing · correctness" },
-    ],
   },
 ];
 
