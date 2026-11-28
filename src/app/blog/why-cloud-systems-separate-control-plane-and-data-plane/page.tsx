@@ -73,6 +73,15 @@ export default function Article() {
 <p>When designing a distributed service, the useful questions are specific to each operation.</p>
 <ul><li>Which dependencies are required to create and use a resource?</li><li>What information is locally available during a failure?</li><li>Which recovery actions can take place using existing state?</li><li>How long may that state remain valid?</li><li>What physical and logical dependencies can cause correlated failures?</li></ul>
 <p>The answers determine the actual availability that customers experience. Separating the planes gives engineers a way to structure those answers and design services that continue performing useful work even when parts of their management infrastructure are unavailable.</p>
+<section aria-labelledby="key-takeaways">
+  <h2 id="key-takeaways">Key Takeaways</h2>
+  <ul>
+    <li><strong>Separate resource creation from resource execution.</strong> Minimize the data plane's runtime dependencies on provisioning and management services to improve availability and scalability.</li>
+    <li><strong>Design for static stability.</strong> Maintain sufficient capacity and locally available state to continue serving workloads during failures without requiring additional provisioning.</li>
+    <li><strong>Isolate failure boundaries.</strong> Logical separation, independent resource pools, availability domains and cell-based architectures help contain failures and reduce correlated outages.</li>
+    <li><strong>Balance local autonomy with consistency.</strong> Cached metadata, leases and signed tokens reduce centralized coordination, but their validity and freshness determine how long independent operation can safely continue.</li>
+  </ul>
+</section>
 <h2>References</h2>
 <p id="ref-1" className="article-reference">1. <a href="https://www.oracle.com/cloud/iaas/faq.html">Oracle. OCI Resilience and Availability FAQ</a>.</p>
 <p id="ref-2" className="article-reference">2. <a href="https://research.google/pubs/the-google-file-system/">S. Ghemawat, H. Gobioff and S.-T. Leung. The Google File System. SOSP, 2003</a>.</p>
