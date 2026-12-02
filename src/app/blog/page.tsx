@@ -22,6 +22,13 @@ export default function Blog() {
               <p>How local state, delegated authority and independent failure boundaries help distributed systems keep serving workloads during infrastructure failures.</p>
               <p><Link className="text-link" href="/blog/why-cloud-systems-separate-control-plane-and-data-plane">Read the article</Link></p>
             </article>
+          ) : track.id === "agentic-engineering" ? (
+            <article className="list-item">
+              <time className="date" dateTime="2026-12-02">December 2, 2026 · Agentic Engineering</time>
+              <h3><Link href="/blog/how-tool-calling-works">How Tool Calling Works</Link></h3>
+              <p>Follow one object lookup from a model’s request to a Java function and back. Along the way, see what the application has to validate and what the call ID is for.</p>
+              <p><Link className="text-link" href="/blog/how-tool-calling-works">Read the article</Link></p>
+            </article>
           ) : null}
         </section>
       ))}

@@ -67,7 +67,7 @@ export default function Home() {
           <h2>Notes from the workbench</h2>
           <p className="section-intro">Explore architecture, failure modes, AI systems, and the changing practice of software engineering.</p>
         </div>
-        <Link className="text-link" href="/blog/why-cloud-systems-separate-control-plane-and-data-plane">Read the latest article</Link>
+        <Link className="text-link" href="/blog/how-tool-calling-works">Read the latest article</Link>
       </section>
     </>
   );
