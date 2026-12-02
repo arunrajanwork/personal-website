@@ -19,6 +19,12 @@ export default function Blog() {
             <>
             <article className="list-item">
               <time className="date" dateTime="2026-12-02">December 2, 2026 · Distributed Systems &amp; Cloud</time>
+              <h3><Link href="/blog/what-a-file-system-trace-can-tell-you">What a File System Trace Can Tell You</Link></h3>
+              <p>A tracing file system records what an application did. Replaying the trace exposes how much the outcome depends on the state it started with.</p>
+              <p><Link className="text-link" href="/blog/what-a-file-system-trace-can-tell-you">Read the article</Link></p>
+            </article>
+            <article className="list-item">
+              <time className="date" dateTime="2026-12-02">December 2, 2026 · Distributed Systems &amp; Cloud</time>
               <h3><Link href="/blog/what-it-takes-to-replicate-sqlite">What It Takes to Replicate SQLite</Link></h3>
               <p>A Stanford course prototype shows how Raft keeps replicas in sync, why a read can go stale, and what changes when a transaction spans two groups.</p>
               <p><Link className="text-link" href="/blog/what-it-takes-to-replicate-sqlite">Read the article</Link></p>
