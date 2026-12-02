@@ -15,16 +15,19 @@ export default function Blog() {
         <section className="track-section" id={track.id} key={track.id}>
           <h2>{track.title}</h2>
           <p className="section-intro">{track.description}</p>
+          {track.id === "distributed-systems" && (
+            <p className="muted">The journal revisits earlier systems projects alongside new writing. Project dates identify the original work.</p>
+          )}
           {track.id === "distributed-systems" ? (
             <>
             <article className="list-item">
-              <time className="date" dateTime="2026-12-02">December 2, 2026 · Distributed Systems &amp; Cloud</time>
+              <p className="date">Project documented in 2017 <small>· Published <time dateTime="2026-12-02">December 2, 2026</time></small></p>
               <h3><Link href="/blog/what-a-file-system-trace-can-tell-you">What a File System Trace Can Tell You</Link></h3>
               <p>A tracing file system records what an application did. Replaying the trace exposes how much the outcome depends on the state it started with.</p>
               <p><Link className="text-link" href="/blog/what-a-file-system-trace-can-tell-you">Read the article</Link></p>
             </article>
             <article className="list-item">
-              <time className="date" dateTime="2026-12-02">December 2, 2026 · Distributed Systems &amp; Cloud</time>
+              <p className="date">Spring 2020 course project <small>· Published <time dateTime="2026-12-02">December 2, 2026</time></small></p>
               <h3><Link href="/blog/what-it-takes-to-replicate-sqlite">What It Takes to Replicate SQLite</Link></h3>
               <p>A Stanford course prototype shows how Raft keeps replicas in sync, why a read can go stale, and what changes when a transaction spans two groups.</p>
               <p><Link className="text-link" href="/blog/what-it-takes-to-replicate-sqlite">Read the article</Link></p>

@@ -19,7 +19,7 @@ export default function Article() {
       <Link className="text-link" href="/blog#distributed-systems">Distributed Systems &amp; Cloud</Link>
       <h1>{title}</h1>
       <p><em>{description}</em></p>
-      <p className="article-byline">Arun Rajan · <time dateTime="2026-12-02">December 2, 2026</time> · Distributed Systems &amp; Cloud</p>
+      <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
 
       <p>A trace records an application trying to create a directory called <code>reports</code>. Replay that operation in an empty, writable directory and it succeeds. Replay it where <code>reports</code> already exists and it fails. Both runs issue the same operation. The difference is what was already on disk.</p>
       <p>That distinction makes a tracing file system an interesting systems project. A trace can explain what an application tried to do. To reproduce the outcome, you also need to know the state the operation ran against.</p>

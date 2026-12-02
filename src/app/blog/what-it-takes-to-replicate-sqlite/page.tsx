@@ -30,7 +30,7 @@ export default function Article() {
       <Link className="text-link" href="/blog#distributed-systems">Distributed Systems &amp; Cloud</Link>
       <h1>{title}</h1>
       <p><em>{description}</em></p>
-      <p className="article-byline">Arun Rajan · <time dateTime="2026-12-02">December 2, 2026</time> · Distributed Systems &amp; Cloud</p>
+      <p className="article-byline">Arun Rajan · Spring 2020 course project · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
 
       <p>A customer books the last seat at a concert. SQLite saves the reservation and the service confirms it. Then the machine goes down. When another machine takes over, it needs to know the seat is already taken. And if the customer later moves the booking to another concert, the service has to give up one seat and reserve another as a single operation.</p>
       <p>Those are three different problems in the life of one booking. The service must preserve the original write, tell a reader whether it has current information, and coordinate a change that touches two databases.</p>
