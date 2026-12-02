@@ -16,12 +16,20 @@ export default function Blog() {
           <h2>{track.title}</h2>
           <p className="section-intro">{track.description}</p>
           {track.id === "distributed-systems" ? (
+            <>
+            <article className="list-item">
+              <time className="date" dateTime="2026-12-02">December 2, 2026 · Distributed Systems &amp; Cloud</time>
+              <h3><Link href="/blog/what-it-takes-to-replicate-sqlite">What It Takes to Replicate SQLite</Link></h3>
+              <p>A Stanford course prototype shows how Raft keeps replicas in sync, why a read can go stale, and what changes when a transaction spans two groups.</p>
+              <p><Link className="text-link" href="/blog/what-it-takes-to-replicate-sqlite">Read the article</Link></p>
+            </article>
             <article className="list-item">
               <time className="date" dateTime="2026-11-27">November 27, 2026 · Distributed systems</time>
               <h3><Link href="/blog/why-cloud-systems-separate-control-plane-and-data-plane">Why Cloud Systems Separate the Control Plane and Data Plane</Link></h3>
               <p>How local state, delegated authority and independent failure boundaries help distributed systems keep serving workloads during infrastructure failures.</p>
               <p><Link className="text-link" href="/blog/why-cloud-systems-separate-control-plane-and-data-plane">Read the article</Link></p>
             </article>
+            </>
           ) : track.id === "agentic-engineering" ? (
             <article className="list-item">
               <time className="date" dateTime="2026-12-02">December 2, 2026 · Agentic Engineering</time>
