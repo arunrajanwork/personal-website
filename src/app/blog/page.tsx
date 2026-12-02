@@ -22,6 +22,12 @@ export default function Blog() {
             <>
             <article className="list-item">
               <p className="date">Project documented in 2017 <small>· Published <time dateTime="2026-12-02">December 2, 2026</time></small></p>
+              <h3><Link href="/blog/how-routers-learn-paths-from-their-neighbors">How Routers Learn Paths from Their Neighbors</Link></h3>
+              <p>A six-node Java demo shows how local link information spreads, how Bellman–Ford finds a cheapest path, and what RIPv2 advertises instead.</p>
+              <p><Link className="text-link" href="/blog/how-routers-learn-paths-from-their-neighbors">Read the article</Link></p>
+            </article>
+            <article className="list-item">
+              <p className="date">Project documented in 2017 <small>· Published <time dateTime="2026-12-02">December 2, 2026</time></small></p>
               <h3><Link href="/blog/what-a-file-system-trace-can-tell-you">What a File System Trace Can Tell You</Link></h3>
               <p>A tracing file system records what an application did. Replaying the trace exposes how much the outcome depends on the state it started with.</p>
               <p><Link className="text-link" href="/blog/what-a-file-system-trace-can-tell-you">Read the article</Link></p>
