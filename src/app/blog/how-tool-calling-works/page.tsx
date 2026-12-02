@@ -14,7 +14,62 @@ export const metadata: Metadata = {
 
 export default function Article() {
   return (
-    <article className="journal-article">
+    <article className="journal-article tool-calling-article">
+      <style>{`
+        .tool-calling-article { max-width: 720px; }
+        .tool-calling-article .round-trip {
+          list-style: decimal;
+          padding: 12px 22px 12px 44px;
+          margin: 20px 0 28px;
+          background: var(--subtle);
+          border: 1px solid var(--line);
+          border-radius: 12px;
+        }
+        .tool-calling-article :not(pre) > code {
+          padding: .12em .3em;
+          background: var(--subtle);
+          border-radius: 4px;
+          font-size: .83em;
+          overflow-wrap: anywhere;
+        }
+        .tool-calling-article .code-example {
+          overflow: hidden;
+          margin: 22px 0;
+          border: 1px solid #324454;
+          border-radius: 10px;
+          background: #14212c;
+          color: #eef5fa;
+        }
+        .tool-calling-article .code-example figcaption {
+          margin: 0;
+          padding: 9px 14px;
+          background: #223342;
+          color: #e0ebf2;
+          font: 600 13px/1.5 system-ui, sans-serif;
+        }
+        .tool-calling-article .code-example pre {
+          overflow-x: auto;
+          padding: 14px;
+          margin: 0;
+          font: .875rem/1.65 ui-monospace, Consolas, monospace;
+          tab-size: 4;
+        }
+        .tool-calling-article .code-example pre:focus-visible {
+          outline: 2px solid #8ed1f4;
+          outline-offset: -3px;
+        }
+        .tool-calling-article .runnable-demo {
+          margin: 22px 0;
+          border: 1px solid var(--line);
+          border-radius: 10px;
+          padding: 12px 16px;
+        }
+        .tool-calling-article .runnable-demo summary {
+          cursor: pointer;
+          font: 600 .95rem/1.5 system-ui, sans-serif;
+        }
+        .tool-calling-article .runnable-demo p { margin: 14px 0; }
+      `}</style>
       <Link className="text-link" href="/blog">All writing</Link>
       <h1>{title}</h1>
       <p><em>{description}</em></p>
@@ -22,7 +77,7 @@ export default function Article() {
 
       <p>Suppose you ask an assistant, “How big is <code>reports/november.csv</code>?” The size lives in object storage. To answer with current data, the assistant needs a way to ask the storage system. We can give the model a description of a tool called <code>lookupObject</code> and let the application decide whether to run the lookup the model proposes.</p>
       <p>That exchange is <strong>tool calling</strong>. Here is one complete round trip for a tool that runs in your application.</p>
-      <ol>
+      <ol className="round-trip">
         <li>The application sends the user’s question and the tool definition to the model.</li>
         <li>The model returns a call ID, a tool name, and arguments.</li>
         <li>The application checks the request, runs the tool if allowed, and sends back its result with the call ID.</li>
@@ -32,7 +87,9 @@ export default function Article() {
 
       <h2>1. Give the model a tool it can describe</h2>
       <p>A tool definition has a name, a description, and an input schema. The description tells the model when the tool is useful. The schema describes the expected arguments. For <code>lookupObject</code>, a minimal schema could look like this:</p>
-      <pre><code>{`{
+      <figure className="code-example">
+        <figcaption>JSON · Input schema</figcaption>
+        <pre tabIndex={0} aria-label="JSON input schema"><code>{`{
   "type": "object",
   "properties": {
     "key": { "type": "string" }
@@ -40,6 +97,7 @@ export default function Article() {
   "required": ["key"],
   "additionalProperties": false
 }`}</code></pre>
+      </figure>
       <p>The model can then ask for <code>lookupObject</code> with <code>{"{\"key\": \"reports/november.csv\"}"}</code>. Your application still has to check whether the caller may read metadata for that object. The schema can tell you whether <code>key</code> is a string. Access depends on the identity and permissions of the caller.</p>
 
       <h2>2. Keep the request stable until execution</h2>
@@ -48,8 +106,19 @@ export default function Article() {
 
       <h2>3. Run the tool and return the matching result</h2>
       <p>The application uses the requested name to find an implementation in a registry. Exact-name lookup means the advertised name and the execution target use the same identifier. Rejecting a duplicate registration prevents the target from changing silently during setup.</p>
-      <p>This self-contained Java 17 example uses an in-memory catalog and a scripted call. Save it as <code>ToolCallDemo.java</code> and run <code>java ToolCallDemo.java</code>.</p>
-      <pre><code>{`import java.util.Map;
+      <p>Here’s the success path, after the application has checked the request. The application reads the value associated with <code>key</code> and includes the original call ID in the result.</p>
+      <figure className="code-example">
+        <figcaption>Java · Look up the object and correlate the result</figcaption>
+        <pre tabIndex={0} aria-label="Java lookup and result excerpt"><code>{`var key = call.args().get("key");
+Integer bytes = lookup.apply(key);
+return new Result(call.id(), "SUCCESS", bytes + " bytes");`}</code></pre>
+      </figure>
+      <details className="runnable-demo">
+        <summary>Full runnable Java 17 example</summary>
+        <p>The demo uses an in-memory catalog and a scripted call. Save it as <code>ToolCallDemo.java</code> and run <code>java ToolCallDemo.java</code>.</p>
+        <figure className="code-example">
+          <figcaption>Java · ToolCallDemo.java</figcaption>
+          <pre tabIndex={0} aria-label="Complete Java 17 example"><code>{`import java.util.Map;
 import java.util.function.Function;
 
 class ToolCallDemo {
@@ -83,7 +152,13 @@ class ToolCallDemo {
         return new Result(call.id(), "SUCCESS", bytes + " bytes");
     }
 }`}</code></pre>
-      <p>The program prints <code>Result[callId=call-17, status=SUCCESS, text=2400 bytes]</code>. In a real exchange, the application sends that result back using the provider’s protocol. The call ID matters when the model calls <code>lookupObject</code> twice in one turn. Both results have the same tool name. Each call ID identifies a different lookup.</p>
+        </figure>
+      </details>
+      <figure className="code-example">
+        <figcaption>Output</figcaption>
+        <pre tabIndex={0} aria-label="Demo output"><code>Result[callId=call-17, status=SUCCESS, text=2400 bytes]</code></pre>
+      </figure>
+      <p>In a real exchange, the application sends that result back using the provider’s protocol. The call ID matters when the model calls <code>lookupObject</code> twice in one turn. Both results have the same tool name. Each call ID identifies a different lookup.</p>
       <p>The demo has two failure cases with different meanings. Invalid input is rejected before the tool runs. A missing object is a result the lookup actually returned. A storage timeout would be a third case. For a write tool, a timeout can leave you unsure whether the operation took effect, so a runtime needs more evidence before repeating it.</p>
 
       <h2>How one exchange becomes a loop</h2>
