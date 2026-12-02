@@ -32,40 +32,53 @@ export default function Article() {
       <p><em>{description}</em></p>
       <p className="article-byline">Arun Rajan · <time dateTime="2026-12-02">December 2, 2026</time> · Distributed Systems &amp; Cloud</p>
 
-      <p>Imagine a small reservations service backed by SQLite. A customer books the last seat. The database commits the reservation, and then the machine goes down. If the service starts on another machine, where does it get the reservation from? What does it have to verify before it lets someone else book that seat?</p>
-      <p>We explored questions like these in <strong>Distributed SQLite</strong>, a Spring 2020 Stanford CS244B team project I worked on as part of my Stanford certificate coursework. The paper’s authors, in order, are Arun Rajan, Ethan (Zhexin) Qiu, Esther (Cuiping) Fang, and Purva Kamat. The reservation examples below are illustrative. <a href={paper}>Read the Stanford-hosted project paper (PDF)</a>.</p>
+      <p>A customer books the last seat at a concert. SQLite saves the reservation and the service confirms it. Then the machine goes down. When another machine takes over, it needs to know the seat is already taken. And if the customer later moves the booking to another concert, the service has to give up one seat and reserve another as a single operation.</p>
+      <p>Those are three different problems in the life of one booking. The service must preserve the original write, tell a reader whether it has current information, and coordinate a change that touches two databases.</p>
+      <p>In Spring 2020, my team explored these boundaries in <strong>Distributed SQLite</strong>, a Stanford CS244B course project I worked on as part of my Stanford certificate coursework. The paper’s authors, in order, are Arun Rajan, Ethan (Zhexin) Qiu, Esther (Cuiping) Fang, and Purva Kamat. The booking service is an illustrative example. <a href={paper}>Read the Stanford-hosted project paper (PDF)</a>.</p>
 
-      <h2>Replicas need to apply updates in the same order</h2>
-      <p>A reservation and a cancellation can leave different results depending on which happens first. Sending both SQL statements to three machines only helps if the machines agree on the order. Our prototype used Raft to agree on a log of updates. Each replica applied committed entries in order to its own local SQLite database.</p>
+      <h2>Save the reservation on more than one machine</h2>
+      <p>Start with the original booking. If three machines keep their own SQLite databases, they need to apply conflicting updates in the same order. Consider a reservation followed by a cancellation. Reverse the two operations and the final availability can change. Agreeing on the order of the updates is part of making the copies interchangeable.</p>
+      <p>Our prototype used <strong>Raft</strong> to agree on that order. A Raft group is a set of replicas that maintains one shared sequence of updates. The leader proposes an update by appending it to its log. In a three-node group, a new entry from the leader’s current term can commit once the leader and one follower have stored it. Each replica then applies committed entries in order to its own SQLite database.</p>
       <figure>
-        <div className="diagram-title">One update, three SQLite copies</div>
-        <div className="diagram-node leader"><strong>Client sends an update to the leader</strong>Reserve seat 12</div>
-        <div className="down" aria-hidden="true">↓</div>
+        <div className="diagram-title">A reservation reaches a majority</div>
+        <div className="diagram-node leader"><strong>Client → Leader</strong>Reserve seat 12 at Concert A</div>
+        <div className="down">Leader sends the log entry to both followers</div>
         <div className="replicas">
-          <div className="diagram-node leader"><strong>Leader</strong>Raft log + SQLite</div>
-          <div className="diagram-node"><strong>Follower 1</strong>Raft log + SQLite</div>
-          <div className="diagram-node"><strong>Follower 2</strong>Raft log + SQLite</div>
+          <div className="diagram-node leader"><strong>Leader</strong>Entry stored · 1 of 2 needed</div>
+          <div className="diagram-node"><strong>Follower 1</strong>Entry stored · 2 of 2 needed</div>
+          <div className="diagram-node"><strong>Follower 2</strong>Still catching up</div>
         </div>
-        <figcaption>In this simplified three-node group, a new entry from the current leader’s term can commit after reaching a majority. A slower follower can apply the committed update when it catches up.</figcaption>
+        <figcaption>Two of three replicas have stored the entry. Committing it in the Raft log and applying it to a local SQLite database are separate steps.</figcaption>
       </figure>
-      <p>Ordering solves only part of replication. If each node evaluates <code>random()</code> independently, the same statement can still produce different data. For some nondeterministic SQL functions, the prototype evaluated the expression on the leader and replicated the resulting value. The prototype covered a limited set of expressions.</p>
-      <p>A log also grows with every write. A snapshot gives a replica a starting state at a known log position. It can then apply the remaining entries. This allows old log entries to be compacted and helps a newly added node catch up without replaying the entire database history.</p>
+      <p>The same log can still produce different data if every replica evaluates an expression like <code>random()</code> for itself. For some nondeterministic SQL expressions, the prototype evaluated the expression on the leader and replicated the resulting value. That made replay consistent for the expressions it supported.</p>
 
-      <h2>A read needs evidence that its answer is current</h2>
-      <p>Suppose the old leader loses contact with the other two nodes. The two connected nodes can elect a new leader and accept a cancellation. A client that can still reach the old leader might see the seat as reserved because the old leader has yet to learn about the change.</p>
-      <p>The prototype offered two read modes. A <strong>strong read</strong> confirmed leadership with a quorum and waited until the local database had applied the required log entries. A <strong>local read</strong> used the leader’s local state without that coordination and could return stale data. Strong reads were the default. The choice is concrete: a historical dashboard might tolerate an older view, while somebody deciding whether a seat is available needs current data.</p>
+      <h2>Read the booking after a leader change</h2>
+      <p>Now suppose the booking is committed, and the leader loses contact with both followers. The followers can form a majority and elect a new leader. On that leader, another customer cancels a booking for seat 13. A client that still reaches the old leader might see seat 13 as reserved even though it has become available. The old leader’s SQLite file is intact. It simply hasn’t seen the cancellation. The original customer still has seat 12.</p>
+      <p>The prototype’s default <strong>strong read</strong> checked that the serving leader still had the support of a quorum and waited until its SQLite database had applied entries through the required log position. Both checks matter. The quorum check addresses a leader that has lost authority. The wait addresses a current leader whose database is still catching up with its own committed log.</p>
+      <p>The prototype also offered a <strong>local read</strong> that used the serving node’s local state and could return stale data. A dashboard that refreshes periodically might accept that trade-off. A booking operation still needs to enforce seat availability when it writes, since even a strong read can be followed immediately by someone else’s booking.</p>
 
-      <h2>Two groups need one transaction decision</h2>
-      <p>Now move a reservation from one event to another. Say the two events live in separate Raft groups. Group A can agree to release the old seat and Group B can agree to reserve the new one. Those two independent decisions could leave the customer with neither reservation if the second operation fails.</p>
-      <p>Our prototype used two-phase commit to coordinate the participants. A coordinator asked each group to prepare its part. When all groups voted yes, it could decide to commit. A no vote meant the transaction had to abort.</p>
+      <h2>Bring a replacement replica up to date</h2>
+      <p>Once the service can take bookings again, it still has a replica to replace. The new machine needs all the relevant booking changes, but replaying every reservation and cancellation from the beginning gets more expensive as the log grows. The prototype supported dynamic membership and used snapshots with log compaction to shorten that recovery path.</p>
+      <p>Conceptually, if a snapshot represents the database through log entry 100, a new replica can install that state and start replaying at entry 101. Once the snapshot safely covers the older entries, the group can compact that portion of the log. Recovery becomes a transfer of recent database state plus the updates that followed.</p>
+
+      <h2>Move the booking across two Raft groups</h2>
+      <p>Suppose the customer later asks to move their reservation from Concert A to Concert B. If each concert lives in a different Raft group, each group can agree on the updates to its own database. But releasing the old seat first leaves the customer with nothing if the new seat is already taken. Reserving the new seat first can leave the customer with both seats if releasing the old one fails.</p>
+      <p>Our prototype used <strong>two-phase commit</strong> to give the groups one outcome. During the prepare phase, a coordinator asks each group whether it can complete its part. A yes vote means the group has prepared its change and will wait for the final decision before making it permanent. During the decision phase, the coordinator can commit if every group voted yes. If a group votes no, the coordinator aborts the move.</p>
       <figure>
-        <div className="diagram-title">Move a reservation across two groups</div>
-        <div className="phase"><strong>1 · Prepare</strong><span>Coordinator asks Group A to release the old seat and Group B to reserve the new seat.</span></div>
-        <div className="phase"><strong>2 · Vote</strong><span>Each group tells the coordinator whether it can complete its part.</span></div>
-        <div className="phase"><strong>3 · Decide</strong><span>The coordinator sends one outcome to both groups. Commit requires two yes votes.</span></div>
-        <figcaption>The first two rows show the prepare phase. The final row shows the decision phase.</figcaption>
+        <div className="diagram-title">One booking move, two participants</div>
+        <div className="replicas">
+          <div className="diagram-node"><strong>Group A</strong>Concert A</div>
+          <div className="diagram-node leader"><strong>Coordinator</strong>One decision</div>
+          <div className="diagram-node"><strong>Group B</strong>Concert B</div>
+        </div>
+        <div className="phase"><strong>Prepare request</strong><span>Coordinator → Group A: Release seat 12<br />Coordinator → Group B: Reserve seat 8</span></div>
+        <div className="phase"><strong>Votes</strong><span>Group A → Coordinator: Yes<br />Group B → Coordinator: No, seat 8 is taken</span></div>
+        <div className="phase"><strong>Final decision</strong><span>Coordinator → Both groups: Abort<br />The customer keeps seat 12 at Concert A.</span></div>
+        <figcaption>This example follows the abort path. A prepared release only becomes final after a commit decision.</figcaption>
       </figure>
-      <p>The difficult case comes after a group votes yes. If the coordinator disappears before the group learns the outcome, another group may already have received a commit decision. A timeout alone cannot tell the waiting group what happened. A production design needs a way to recover the decision safely, and prepared participants can remain blocked while it is unavailable. Raft replication inside each group helps recover that group’s state. The cross-group decision has its own recovery requirements.</p>
+      <p>What if both groups vote yes and the coordinator disappears before Group A learns the outcome? Group B may already have received a commit decision. Group A cannot safely infer the outcome from a timeout. In standard two-phase commit, a prepared participant may have to wait until it can recover the decision. That is a production design concern beyond what this course prototype establishes.</p>
+
+      <p>Follow the booking from start to finish and the responsibilities become easier to see. A Raft majority preserves the booking within one group. A strong read checks whether the answer reflects current state. Moving the booking across groups introduces a decision that both groups must be able to recover.</p>
 
       <h2>Key Takeaways</h2>
       <ul>
