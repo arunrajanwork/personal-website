@@ -17,14 +17,6 @@ export default function Article() {
     <article className="journal-article tool-calling-article">
       <style>{`
         .tool-calling-article { max-width: 720px; }
-        .tool-calling-article .round-trip {
-          list-style: decimal;
-          padding: 12px 22px 12px 44px;
-          margin: 20px 0 28px;
-          background: var(--subtle);
-          border: 1px solid var(--line);
-          border-radius: 12px;
-        }
         .tool-calling-article :not(pre) > code {
           padding: .12em .3em;
           background: var(--subtle);
@@ -69,6 +61,47 @@ export default function Article() {
           font: 600 .95rem/1.5 system-ui, sans-serif;
         }
         .tool-calling-article .runnable-demo p { margin: 14px 0; }
+        .tool-calling-article .diagram-title {
+          font-weight: 700;
+          margin-bottom: 12px;
+        }
+        .tool-calling-article .message-flow,
+        .tool-calling-article .call-pairs {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+        }
+        .tool-calling-article .message-flow li,
+        .tool-calling-article .call-pairs li {
+          display: grid;
+          gap: 8px;
+          margin: 8px 0;
+          padding: 10px;
+          border-radius: 8px;
+          background: #edf4f2;
+        }
+        .tool-calling-article .message-flow li {
+          grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr);
+        }
+        .tool-calling-article .call-pairs li {
+          grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+          align-items: center;
+        }
+        .tool-calling-article .diagram-route { color: #264e6b; }
+        .tool-calling-article .call-pairs li:nth-child(2) { background: #e9eff9; }
+        .tool-calling-article .pair-label {
+          display: block;
+          color: #435b68;
+          font-size: .85em;
+          font-weight: 600;
+        }
+        .tool-calling-article .call-pairs code { overflow-wrap: anywhere; }
+        @media (max-width: 560px) {
+          .tool-calling-article .tool-diagram { padding: 12px; font-size: 13px; }
+          .tool-calling-article .message-flow li { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+          .tool-calling-article .call-pairs li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+          .tool-calling-article .pair-arrow { display: none; }
+        }
       `}</style>
       <Link className="text-link" href="/blog">All writing</Link>
       <h1>{title}</h1>
@@ -77,12 +110,17 @@ export default function Article() {
 
       <p>Suppose you ask an assistant, “How big is <code>reports/november.csv</code>?” The size lives in object storage. To answer with current data, the assistant needs a way to ask the storage system. We can give the model a description of a tool called <code>lookupObject</code> and let the application decide whether to run the lookup the model proposes.</p>
       <p>That exchange is <strong>tool calling</strong>. Here is one complete round trip for a tool that runs in your application.</p>
-      <ol className="round-trip">
-        <li>The application sends the user’s question and the tool definition to the model.</li>
-        <li>The model returns a call ID, a tool name, and arguments.</li>
-        <li>The application checks the request, runs the tool if allowed, and sends back its result with the call ID.</li>
-        <li>The model uses that result to answer the user or request another action.</li>
-      </ol>
+      <figure className="tool-diagram">
+        <div className="diagram-title">One round trip for a client-executed tool</div>
+        <ol className="message-flow">
+          <li><strong className="diagram-route">1. App → Model</strong><span>Send the user’s question and the <code>lookupObject</code> definition.</span></li>
+          <li><strong className="diagram-route">2. Model → App</strong><span>Request <code>lookupObject</code> with an object key and a call ID.</span></li>
+          <li><strong className="diagram-route">3. App ↔ Tool</strong><span>Validate and authorize the request, then look up the object and get its size.</span></li>
+          <li><strong className="diagram-route">4. App → Model</strong><span>Send back the size and the same call ID.</span></li>
+          <li><strong className="diagram-route">5. Model → App</strong><span>Return an answer for the user or request another action.</span></li>
+        </ol>
+        <figcaption>The model proposes the lookup. Your application decides whether to run it and sends the observation back.</figcaption>
+      </figure>
       <p>OpenAI and Anthropic use different message formats for this exchange. The examples below use a local Java representation so we can follow the same idea without an API key.</p>
 
       <h2>1. Give the model a tool it can describe</h2>
@@ -159,6 +197,22 @@ class ToolCallDemo {
         <pre tabIndex={0} aria-label="Demo output"><code>Result[callId=call-17, status=SUCCESS, text=2400 bytes]</code></pre>
       </figure>
       <p>In a real exchange, the application sends that result back using the provider’s protocol. The call ID matters when the model calls <code>lookupObject</code> twice in one turn. Both results have the same tool name. Each call ID identifies a different lookup.</p>
+      <figure className="tool-diagram">
+        <div className="diagram-title">Two calls to the same tool</div>
+        <ul className="call-pairs">
+          <li>
+            <div><span className="pair-label">Model request</span><code>call-17</code> · <code>reports/november.csv</code></div>
+            <span className="pair-arrow" aria-hidden="true">→</span>
+            <div><span className="pair-label">Tool result</span><code>call-17</code> · 2,400 bytes</div>
+          </li>
+          <li>
+            <div><span className="pair-label">Model request</span><code>call-18</code> · <code>reports/october.csv</code></div>
+            <span className="pair-arrow" aria-hidden="true">→</span>
+            <div><span className="pair-label">Tool result</span><code>call-18</code> · Object not found</div>
+          </li>
+        </ul>
+        <figcaption>Like a request correlation ID, the call ID tells the model which lookup produced each outcome.</figcaption>
+      </figure>
       <p>The demo has two failure cases with different meanings. Invalid input is rejected before the tool runs. A missing object is a result the lookup actually returned. A storage timeout would be a third case. For a write tool, a timeout can leave you unsure whether the operation took effect, so a runtime needs more evidence before repeating it.</p>
 
       <h2>How one exchange becomes a loop</h2>
