@@ -21,6 +21,12 @@ export default function Blog() {
           {track.id === "distributed-systems" ? (
             <>
             <article className="list-item">
+              <p className="date">Project documented in 2017 <small>· Published <time dateTime="2026-12-03">December 3, 2026</time></small></p>
+              <h3><Link href="/blog/how-a-dns-resolver-knows-which-answer-to-trust">How a DNS Resolver Knows Which Answer to Trust</Link></h3>
+              <p>Follow a signed DNS answer from a trusted parent key to a child zone, then see what changes when the answer is altered.</p>
+              <p><Link className="text-link" href="/blog/how-a-dns-resolver-knows-which-answer-to-trust">Read the article</Link></p>
+            </article>
+            <article className="list-item">
               <p className="date">Project documented in 2017 <small>· Published <time dateTime="2026-12-02">December 2, 2026</time></small></p>
               <h3><Link href="/blog/how-routers-learn-paths-from-their-neighbors">How Routers Learn Paths from Their Neighbors</Link></h3>
               <p>A six-node Java demo shows how local link information spreads, how Bellman–Ford finds a cheapest path, and what RIPv2 advertises instead.</p>
