@@ -7,7 +7,7 @@ export default function ArticleReadingGuide({ minutes, background }: ArticleRead
   return (
     <p className="article-reading-guide">
       <span>About {minutes} min read</span>
-      <span className="article-reading-background">Suggested background: {background}</span>
+      <span className="article-reading-background">Suggested background · {background}</span>
     </p>
   );
 }
