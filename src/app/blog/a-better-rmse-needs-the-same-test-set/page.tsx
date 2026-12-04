@@ -4,7 +4,7 @@ import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "A Better RMSE Needs the Same Test Set";
-const description = "Revisiting my 2017 Spark notebook raised a question about its reported score. Which ratings did the model actually predict?";
+const description = "A Spark recommender can report a low error while skipping some ratings. Compare ALS and a baseline on the same scored rows, with prediction coverage in view.";
 
 export const metadata: Metadata = {
   title,
@@ -28,8 +28,8 @@ export default function Article() {
       <h1>{title}</h1>
       <ArticleReadingGuide minutes={7} background="Introductory programming and arithmetic" />
       <p><em>{description}</em></p>
-      <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-03">December 3, 2026</time></p>
-      <p>The saved output from my 2017 Spark recommender notebook reports a root mean square error, or RMSE, of 0.9342 rating points. The old README compared it with the Cinematch score it cited for the Netflix Prize. Looking at the evaluator, I’d start with a different question. Which ratings were included in that number?</p>
+      <p className="article-byline">Arun Rajan · Published <time dateTime="2026-12-03">December 3, 2026</time></p>
+      <p>The saved output from the original Spark recommender notebook reports a root mean square error, or RMSE, of 0.9342 rating points. The old README compared it with the Cinematch score it cited for the Netflix Prize. Looking at the evaluator, I’d start with a different question. Which ratings were included in that number?</p>
       <p>The notebook joined the predictions to the probe ratings by user and movie. An inner join keeps pairs that appear on both sides. If the model produced no prediction for a pair, the evaluator had no error term for it. The notebook reports the resulting error, but gives the reader no coverage count. That makes it difficult to tell whether two scores describe the same work.</p>
       <h2>Give the model part of the matrix</h2>
       <p>A row in the input says one user rated one movie. In this illustrative example, you can picture the rows as a table with users down the side and movies across the top. Most users have rated only a few movies. A blank cell means there is no observed rating for that pair.</p>

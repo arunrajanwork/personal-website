@@ -4,7 +4,7 @@ import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "The DNS Answer My Resolver Hadn’t Checked";
-const description = "A DNSSEC check in my 2017 resolver verified a zone’s key. Revisiting MyDig showed what it takes to verify the address a caller actually uses.";
+const description = "MyDig verified a zone’s key before fetching an address. Follow the DNSSEC checks that let a resolver authenticate the address itself.";
 
 export const metadata: Metadata = {
   title,
@@ -30,8 +30,8 @@ export default function Article() {
       <h1>{title}</h1>
       <ArticleReadingGuide minutes={6} background="Introductory computer science or software development" />
       <p><em>{description}</em></p>
-      <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-03">December 3, 2026</time></p>
-      <p>In 2017, at Stony Brook, I wrote a DNS resolver called MyDig. It started at a root server and followed referrals until it found an answer. I also wrote a version that checked DNSSEC records along the way. In that version, the program could print that it had verified a zone’s key, then make a separate lookup for the address and print whatever came back.</p>
+      <p className="article-byline">Arun Rajan · Published <time dateTime="2026-12-03">December 3, 2026</time></p>
+      <p>The original MyDig resolver started at a root server and followed referrals until it found an answer. Its DNSSEC mode could report that it had verified a zone’s key, then make a separate lookup for the address and print the result without checking the address signature.</p>
       <p>The gap is easiest to see from the caller’s side. If I ask for the address of <code>nic.cz.</code>, the address is what I’m going to use. Verifying a key is useful only if the resolver also uses an authenticated key to verify those records. In the original code, the final address never went through that check. <a href="https://github.com/arunrajansharma/Domain-Name-Service-Resolver-with-DNSSEC/blob/cbcb5c7a85e67dde4e7e795f7eada11ffaf914c3/DNSSEC%20part/MyDig.java#L100-L125">See where the original code printed the answer</a>.</p>
 
       <h2>The server knows where to send you next</h2>

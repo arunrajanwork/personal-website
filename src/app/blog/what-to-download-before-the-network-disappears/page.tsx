@@ -4,7 +4,7 @@ import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "What to Download Before the Network Disappears";
-const description = "A Stony Brook experiment revisited. Pick pages for a short reconnect window, deliver the same bundle over two transports, and see what the client can read offline.";
+const description = "Pick pages for a short reconnect window, deliver the same bundle over HTTP and WebSocket, and see what the client can read offline.";
 
 export const metadata: Metadata = {
   title,
@@ -28,9 +28,9 @@ export default function Article() {
       <h1>{title}</h1>
       <ArticleReadingGuide minutes={6} background="Introductory programming or basic HTTP" />
       <p><em>{description}</em></p>
-      <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-03">December 3, 2026</time></p>
+      <p className="article-byline">Arun Rajan · Published <time dateTime="2026-12-03">December 3, 2026</time></p>
       <p>A phone reconnects on a train platform. It has enough time to download something, then it will lose the network again. Should it fetch a timetable it has opened three times this morning, a campus map it has opened twice, or a cafeteria page it visited once? When the phone is offline and the user opens one of those pages, the choice becomes visible. Either it’s already in the cache or there’s nowhere to get it.</p>
-      <p>Farhaan Jalia, Amit Gupta, and I worked on this problem in a Stony Brook project. We built a server that used a client’s browsing history to select pages and package them for an Android client. There were two distinct questions in that project. Which pages were worth putting in the bundle? How much of the available connection would it take to deliver them?</p>
+      <p>The original prototype used a client’s browsing history to select pages, then packaged them for an Android client. The ranking and delivery solve different problems. Which pages are likely to be useful offline? How much of the connection window will the bundle take to deliver?</p>
       <h2>The bundle is a prediction</h2>
       <p>In the portable demo I use a history we can inspect. Three visits to the timetable, two to the map, one to the cafeteria. The bundle build step chooses the first two by visit count, using the most recent visit to break a tie. The demo packages two small text files in a ZIP. The fixed rule makes it possible to explain why a given page ended up in the archive.</p>
       <figure><div className="node cp">Rank earlier visits · choose the timetable and map</div><div className="down" aria-hidden="true">↓</div><div className="node">Deliver one ZIP bundle during the reconnect window</div><div className="down" aria-hidden="true">↓</div><div className="twocol"><section><strong>Offline request for timetable</strong><div className="node dp">Cache hit</div></section><section><strong>Offline request for cafeteria</strong><div className="node bad">Cache miss</div></section></div><figcaption>After disconnecting, the client can only read the pages in the saved bundle.</figcaption></figure>

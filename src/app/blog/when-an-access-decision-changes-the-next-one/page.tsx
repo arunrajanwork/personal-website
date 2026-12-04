@@ -28,8 +28,8 @@ export default function Article() {
       <h1>{title}</h1>
       <ArticleReadingGuide minutes={6} background="Introductory programming" />
       <p><em>{description}</em></p>
-      <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-03">December 3, 2026</time></p>
-      <p>The rule in the access-control project Arunesh Pandey and I built at Stony Brook was easy to explain with one request. It took two overlapping requests to see what made it hard. An employee can read records from either bank the first time. Once they have read from one, they can keep reading from that bank. A request to read from the other bank should be denied.</p>
+      <p className="article-byline">Arun Rajan · Published <time dateTime="2026-12-03">December 3, 2026</time></p>
+      <p>An employee can read records from either bank the first time. Once they have read from one, they can keep reading from that bank. A request to read from the other bank should be denied.</p>
       <p>An ordinary authorization check might ask whether the caller has the right role. Here the answer also depends on what the system has already allowed. A successful request changes the state against which the next request will be evaluated.</p>
       <h2>Run the rule in order</h2>
       <p>Give the employee an empty history. Ask for Bank A first. The first read goes through, and Bank A is recorded in the employee’s history. Reading Bank A again is allowed. Reading Bank B is denied.</p>

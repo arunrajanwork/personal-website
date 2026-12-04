@@ -22,7 +22,7 @@ export default function Article() {
       <h1>{title}</h1>
       <ArticleReadingGuide minutes={4} background="Undergraduate operating systems or basic Linux familiarity" />
       <p><em>{description}</em></p>
-      <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
+      <p className="article-byline">Arun Rajan · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
 
       <p>Arunesh Pandey and I built a small tracing file system called <code>trfs</code> for Linux. It sat above an existing file system, watched selected operations, and wrote a trace that a separate program could replay. That last part is what makes the project interesting to revisit. Once you turn a record of an operation back into an operation, the state of the destination matters.</p>
       <p>Take the smallest useful example. A program tries to create a directory named <code>reports</code>. Run the same operation in two writable directories, one with <code>reports</code> already present and one without it, and the results differ. The command was the same. To explain what happened, you need to know which file system state it ran against. The example is illustrative. The public repo preserves our project notes, and the original implementation is unavailable there. <a href={project}>Original project notes</a>.</p>

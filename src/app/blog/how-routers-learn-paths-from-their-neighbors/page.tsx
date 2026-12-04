@@ -22,8 +22,8 @@ export default function Article() {
       <h1>{title}</h1>
       <ArticleReadingGuide minutes={4} background="Undergraduate data structures or networking" />
       <p><em>{description}</em></p>
-      <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
-      <p>In the routing lab I built at Stony Brook, getting all six nodes to start was part of the exercise. The instructions had me open six terminals and submit the port in each before any of the others timed out. When I made the Java version portable, I wanted to keep the exchange I could learn from. Starting it shouldn’t require six terminals. <a href="https://github.com/arunrajansharma/Routing-Information-Protocol-Using-Bellman-Ford-Algortihm">Original lab and run instructions</a>.</p>
+      <p className="article-byline">Arun Rajan · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
+      <p>The original routing lab ran six nodes in an emulated network. Each node had to start listening before its peers timed out trying to connect. The portable Java version starts the nodes together and preserves the exchange of routing information over TCP. <a href="https://github.com/arunrajansharma/Routing-Information-Protocol-Using-Bellman-Ford-Algortihm">Original lab and run instructions</a>.</p>
       <p>The new demo starts all six nodes in one process and has them talk over local TCP sockets. The line worth following is <code>H1 -&gt; H2: cost 10, next hop R1</code>. H1 starts out knowing just the link to R1. Where did 10 come from?</p>
       <h2>Start with the links you can see</h2>
       <p>Every node starts with the links attached to it. H1 knows the link to R1. At the other end, R4 knows its link to H2. The diagram shows the full topology for reference. At the start of the demo, no node has that complete view.</p>
@@ -56,7 +56,7 @@ export default function Article() {
       <ul><li>Nodes can build a shared view by repeatedly sharing what they know with immediate neighbors.</li><li>Bellman–Ford turns link costs into a best-known path and a next hop.</li><li>A route advertisement can expose a destination distance without exposing every link behind that distance.</li></ul>
       <h2>References</h2>
       <ul>
-        <li><a href="https://github.com/arunrajansharma/Routing-Information-Protocol-Using-Bellman-Ford-Algortihm">Original Stony Brook routing experiment</a></li>
+        <li><a href="https://github.com/arunrajansharma/Routing-Information-Protocol-Using-Bellman-Ford-Algortihm">Original routing experiment</a></li>
         <li><a href="https://github.com/arunrajanwork/portable-rip-demo">Portable Java 17 demo</a></li>
         <li><a href="https://www.rfc-editor.org/rfc/rfc2453">RFC 2453, RIP Version 2</a></li>
       </ul>
