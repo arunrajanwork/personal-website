@@ -22,6 +22,18 @@ export default function Blog() {
             <>
             <article className="list-item">
               <p className="date">Project documented in 2017 <small>· Published <time dateTime="2026-12-03">December 3, 2026</time></small></p>
+              <h3><Link href="/blog/when-an-access-decision-changes-the-next-one">When an Access Decision Changes the Next One</Link></h3>
+              <p>Two workers both see an employee with empty history. A bank-read example shows why a permission decision has to be checked again before it takes effect.</p>
+              <p><Link className="text-link" href="/blog/when-an-access-decision-changes-the-next-one">Read the article</Link></p>
+            </article>
+            <article className="list-item">
+              <p className="date">Project documented in 2017 <small>· Published <time dateTime="2026-12-03">December 3, 2026</time></small></p>
+              <h3><Link href="/blog/what-to-download-before-the-network-disappears">What to Download Before the Network Disappears</Link></h3>
+              <p>A Stony Brook experiment revisited. Pick pages for a short reconnect window, deliver the same bundle over two transports, and see what the client can read offline.</p>
+              <p><Link className="text-link" href="/blog/what-to-download-before-the-network-disappears">Read the article</Link></p>
+            </article>
+            <article className="list-item">
+              <p className="date">Project documented in 2017 <small>· Published <time dateTime="2026-12-03">December 3, 2026</time></small></p>
               <h3><Link href="/blog/how-a-dns-resolver-knows-which-answer-to-trust">The DNS Answer My Resolver Hadn’t Checked</Link></h3>
               <p>A DNSSEC check in my 2017 resolver verified a zone’s key. Revisiting MyDig showed what it takes to verify the address a caller actually uses.</p>
               <p><Link className="text-link" href="/blog/how-a-dns-resolver-knows-which-answer-to-trust">Read the article</Link></p>
@@ -51,6 +63,13 @@ export default function Blog() {
               <p><Link className="text-link" href="/blog/why-cloud-systems-separate-control-plane-and-data-plane">Read the article</Link></p>
             </article>
             </>
+          ) : track.id === "ai-infrastructure" ? (
+            <article className="list-item">
+              <p className="date">Project documented in 2017 <small>· Published <time dateTime="2026-12-03">December 3, 2026</time></small></p>
+              <h3><Link href="/blog/a-better-rmse-needs-the-same-test-set">A Better RMSE Needs the Same Test Set</Link></h3>
+              <p>Revisiting my 2017 Spark notebook raised a question about its reported score. Which ratings did the model actually predict?</p>
+              <p><Link className="text-link" href="/blog/a-better-rmse-needs-the-same-test-set">Read the article</Link></p>
+            </article>
           ) : track.id === "agentic-engineering" ? (
             <article className="list-item">
               <time className="date" dateTime="2026-12-02">December 2, 2026 · Agentic Engineering</time>
