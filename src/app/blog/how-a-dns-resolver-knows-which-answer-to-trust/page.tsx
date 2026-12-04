@@ -3,72 +3,88 @@ import Link from "next/link";
 import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
-const title = "How a DNS Resolver Knows Which Answer to Trust";
-const description = "Follow a live DNS query from the root to an authoritative answer, then trace how the resolver authenticates that answer with DNSSEC.";
+const title = "The DNS Answer My Resolver Hadn’t Checked";
+const description = "A DNSSEC check in my 2017 resolver verified a zone’s key. Revisiting MyDig showed what it takes to verify the address a caller actually uses.";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/blog/how-a-dns-resolver-knows-which-answer-to-trust" },
-  openGraph: { title, description, type: "article", publishedTime: "2026-12-03", authors: ["Arun Rajan"] },
+  openGraph: { title, description, type: "article", publishedTime: "2026-12-03", authors: ["Arun Rajan"], siteName: "Learn with Arun Rajan" },
+  twitter: { card: "summary", title, description },
 };
 
 export default function Article() {
   return (
-    <article className="journal-article">
+    <article className="journal-article dnssec-article">
+      <style>{`
+        .dnssec-article { max-width: 740px; }
+        .dnssec-article .dns-trace { padding: 0; overflow: hidden; background: #14212c; color: #eef5fa; }
+        .dnssec-article .dns-trace figcaption { margin: 0; padding: 9px 14px; background: #223342; color: #e0ebf2; font: 600 13px/1.5 system-ui, sans-serif; }
+        .dnssec-article .dns-trace pre, .dnssec-article .dns-command { overflow-x: auto; padding: 14px; font: .875rem/1.65 ui-monospace, Consolas, monospace; }
+        .dnssec-article .dns-command { background: #14212c; color: #eef5fa; border-radius: 8px; margin: 18px 0; }
+        .dnssec-article .dns-proof .down { font: 600 13px/1.5 system-ui, sans-serif; }
+        @media (max-width: 560px) { .dnssec-article .dns-proof { font-size: 13px; } }
+      `}</style>
       <Link className="text-link" href="/blog#distributed-systems">Distributed Systems &amp; Cloud</Link>
       <h1>{title}</h1>
-      <ArticleReadingGuide minutes={5} background="Undergraduate networking or basic DNS knowledge" />
+      <ArticleReadingGuide minutes={6} background="Introductory computer science or software development" />
       <p><em>{description}</em></p>
       <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-03">December 3, 2026</time></p>
-      <p>When you ask for the address of <code>nic.cz.</code>, the DNS root cannot give you the address. It can tell you where to ask about <code>cz.</code>. Later, a server returns an answer. How does your resolver know that the zone actually published it?</p>
-      <p>This is the question behind MyDig, a DNS resolver I built at Stony Brook and documented in 2017. The original project followed live referrals and experimented with parts of DNSSEC validation. The Java 17 port preserves the live walk and validates the requested record set before reporting it as secure. <a href="https://github.com/arunrajansharma/Domain-Name-Service-Resolver-with-DNSSEC">Read the original MyDig source</a>.</p>
+      <p>In 2017, at Stony Brook, I wrote a DNS resolver called MyDig. It started at a root server and followed referrals until it found an answer. I also wrote a version that checked DNSSEC records along the way. In that version, the program could print that it had verified a zone’s key, then make a separate lookup for the address and print whatever came back.</p>
+      <p>The gap is easiest to see from the caller’s side. If I ask for the address of <code>nic.cz.</code>, the address is what I’m going to use. Verifying a key is useful only if the resolver also uses an authenticated key to verify those records. In the original code, the final address never went through that check. <a href="https://github.com/arunrajansharma/Domain-Name-Service-Resolver-with-DNSSEC/blob/cbcb5c7a85e67dde4e7e795f7eada11ffaf914c3/DNSSEC%20part/MyDig.java#L100-L125">See where the original code printed the answer</a>.</p>
 
-      <h2>First, find a server that can answer</h2>
-      <p>MyDig sends the question to a root server with recursion disabled. That tells the server to answer from its own view. For <code>nic.cz. A</code>, the root returns a referral to <code>cz.</code>. The referral names servers for the delegated zone and can include their IP addresses, called glue. The resolver uses eligible glue to pick a server to ask next. If the referral names a server outside the delegated zone and its address is needed, MyDig resolves that server name with a separate walk.</p>
-      <figure>
-        <div className="node cp">MyDig asks a root server · nic.cz. A</div>
-        <div className="down" aria-hidden="true">↓</div>
-        <div className="node">Root refers MyDig to nameservers for cz.</div>
-        <div className="down" aria-hidden="true">↓</div>
-        <div className="node dp">MyDig asks 194.0.12.1 · receives an authoritative answer</div>
-        <figcaption>An abbreviated trace from one live run. A server can host more than one zone. The responding server address does not identify which zone signed the answer.</figcaption>
+      <h2>The server knows where to send you next</h2>
+      <p>Start with a lookup for <code>nic.cz. A</code>. The <code>A</code> asks for an IPv4 address. MyDig has a short list of root server addresses, so it can send that question without first looking anything up. The root replies with a referral that lists the nameservers responsible for <code>cz.</code>. A referral may also include the servers’ IP addresses. Those addresses, called <em>glue</em>, save the resolver from having to look up a server before it can ask it a question.</p>
+      <figure className="dns-trace">
+        <figcaption>One live lookup, excerpted from MyDig’s output</figcaption>
+        <pre tabIndex={0} aria-label="Live MyDig trace"><code>{`Query nic.cz. A at 198.41.0.4 (zone .)
+  Referral to cz. via [...]
+Query nic.cz. A at 194.0.12.1 (zone cz.)
+  Authoritative response: NOERROR
+
+  [DS and DNSKEY queries omitted]
+
+Validation nic.cz. A: NOERROR, AD=true
+DNSSEC: SECURE`}</code></pre>
       </figure>
-      <p>The answer arrived after two queries in this run. That only finishes the search. A referral supplies a candidate server, and an authoritative-answer flag is the sender’s assertion. DNSSEC has a separate job: verify the origin and integrity of the signed records.</p>
+      <p>In this run the next server returned the address. A machine can serve more than one DNS zone, so there didn’t have to be another referral for <code>nic.cz.</code>. This particular reply contained an address. <code>NOERROR</code> tells us the server reported no DNS error. The last two lines came later, after MyDig had verified the records it received. What would make that address fail the check?</p>
 
-      <h2>Then, authenticate the key that signed it</h2>
-      <p>DNSSEC starts with a <strong>trust anchor</strong> configured locally. MyDig ships with the current IANA root DS digest. It fetches the root DNSKEY records over the network and checks those records against the anchor. This is how it obtains a trusted starting point for the signatures it will encounter lower in the tree.</p>
-      <p>At each signed delegation, the parent publishes a <strong>DS</strong> record for the child. The DS digest covers the child’s canonical name and DNSKEY record data. Once the parent’s signature over the DS record set verifies, the validator can compare that digest with the child’s key and use the matching key to authenticate the child’s DNSKEY record set. A record set groups records with the same name, type, and class.</p>
-      <figure>
-        <div className="node cp">Configured root DS → authenticate the fetched root DNSKEY set</div>
-        <div className="down" aria-hidden="true">↓</div>
-        <div className="node">Root signs the DS for cz. → authenticate the cz. DNSKEY set</div>
-        <div className="down" aria-hidden="true">↓</div>
-        <div className="node">cz. signs the DS for nic.cz. → authenticate the nic.cz. DNSKEY set</div>
-        <div className="down" aria-hidden="true">↓</div>
-        <div className="node dp">Authenticated nic.cz. key → verify the address record set’s RRSIG</div>
-        <figcaption>The DS is named for the child and signed by the parent. The final address signature is verified with an authenticated key from nic.cz.</figcaption>
+      <h2>Which key gets to sign for this name?</h2>
+      <p>The repo includes a small offline experiment. It signs an address ending in <code>.42</code>, changes the address to <code>.43</code>, and tries the original signature again. Verification fails. Both addresses are well formed. What changed was the data covered by the signature.</p>
+      <p>The signature check tells me the data matches a key. What tells me it’s the right key? If I accept a key just because it came back in a DNS reply, someone could hand me a different key and an answer signed with it. I need some evidence that the key belongs to the zone I asked about.</p>
+      <p>In DNSSEC, that evidence comes from the parent. The parent publishes a <code>DS</code> record with a fingerprint derived from a child key and the child zone’s name. The resolver verifies the parent’s signature over the DS records, then looks for a child <code>DNSKEY</code> that matches. That matching key can authenticate the child’s published set of keys. The resolver can then use an authenticated key from that set to verify the signature over the address records.</p>
+      <p>Follow that reasoning back far enough and you reach the root. There’s no parent above it to ask. The new MyDig ships with a root DS digest from IANA as its <strong>trust anchor</strong>. It uses the digest to identify an authentic root key, then verifies the root’s published key set with that key. The original code took its first DS record from the root’s reply without establishing a trusted root key. The root server’s IP address tells the program where to send a packet. The configured digest gives it a way to decide which root key to trust.</p>
+      <figure className="dns-proof">
+        <div className="node cp">Local root trust anchor</div>
+        <div className="down">Match a fetched root key and verify the root key set ↓</div>
+        <div className="node">Root signs the DS records for <code>cz.</code></div>
+        <div className="down">Match the DS to a child key and verify the child’s key set ↓</div>
+        <div className="node"><code>cz.</code> signs the DS records for <code>nic.cz.</code></div>
+        <div className="down">Repeat the key check for <code>nic.cz.</code> ↓</div>
+        <div className="node dp">An authenticated <code>nic.cz.</code> key verifies the address records</div>
+        <figcaption>Each parent signs the DS record set for its child. The last signature covers the records the caller asked for.</figcaption>
       </figure>
-      <p>MyDig’s validator requests each DS or DNSKEY it needs through the same iterative transport. That is why the run prints more root and authority queries after the address arrives. A DS query goes to the parent side of the delegation, while a DNSKEY query goes to the zone that owns the keys.</p>
 
-      <h2>Follow the trace in the Java code</h2>
-      <p>Start with <code>MyDig.java</code>. It connects dnsjava’s validating resolver and lookup session to <code>IterativeLookup.java</code>, which selects nameservers and sends the questions. Keeping those responsibilities separate lets you follow the referral loop without reading cryptographic code. It also lets the tests substitute scripted DNS messages and still exercise the same validation path.</p>
-      <p>From a clone of the repo, run <code>mvn -q compile exec:java "-Dexec.args=nic.cz. A"</code>. Try <code>NS</code> or <code>MX</code> as well. The example requires a Java 17 or newer JDK, Maven, and direct access to public DNS servers on port 53. <a href="https://github.com/arunrajanwork/dnssec-validation-demo">Get the source and run instructions</a>.</p>
-      <p>In the live run, the validator reported <code>AD=true</code> after verifying the answer locally. The walk clears any incoming AD flag. When the validator cannot authenticate an unsigned answer, the CLI labels the result insecure. A validation failure stops the lookup without printing the rejected answer.</p>
-
-      <h2>Change one byte and repeat the check</h2>
-      <p>The offline fixture is a smaller experiment. It signs <code>192.0.2.42</code> in a fictional zone, then checks <code>192.0.2.43</code> against the original signature. The changed record fails verification even though the new address is well formed. The zone could publish that address later with its own valid signature. To reproduce the test without querying live DNS, run <code>mvn -q compile exec:java "-Ddemo.mainClass=demo.DnssecDemo"</code> after Maven has cached the dependencies.</p>
+      <h2>What changed in MyDig</h2>
+      <p>The port keeps the original referral walk visible. <code>IterativeLookup</code> follows the referrals for the original query. When dnsjava’s validator needs a parent’s DS records or a zone’s DNSKEY records, it asks through that same code. The command prints the answer with its validation result after the lookup finishes.</p>
+      <p>A failed signature and an unsigned delegation have different meanings. A zone can be legitimately unsigned. MyDig can return an address in that case, with an <code>INSECURE</code> label. If validation fails for data that should be signed, the program reports a lookup failure and withholds the rejected answer. One integration test feeds MyDig a changed address in a reply that claims to be authenticated. The resolver still rejects it after checking the signature locally.</p>
+      <p>You can follow the live exchange with one command after cloning the repo.</p>
+      <pre className="dns-command" tabIndex={0} aria-label="Run MyDig"><code>mvn -q compile exec:java &quot;-Dexec.args=nic.cz. A&quot;</code></pre>
+      <p>In the trace, look for the queries after the address turns up. There’s a DS query on the parent side of each delegation and a DNSKEY query at the child. The line to look for is <code>DNSSEC: SECURE</code>, once the resolver has authenticated the chain and checked the address. The README also shows how to run the offline fixture or the tests if your network blocks direct DNS queries. <a href="https://github.com/arunrajanwork/dnssec-validation-demo">MyDig source and run instructions</a>.</p>
 
       <h2>Key Takeaways</h2>
       <ul>
-        <li>Referrals and glue help the resolver decide where to ask for an answer.</li>
-        <li>A configured root trust anchor and parent-side DS records let the validator authenticate the keys it fetches.</li>
-        <li>The final answer is secure only after its signed record set has been verified.</li>
+        <li>Referrals lead a resolver to candidate answers. The DNSSEC checks establish whether it can authenticate those records.</li>
+        <li>A local trust anchor starts the chain. Signed delegations let the resolver authenticate keys lower in the DNS hierarchy.</li>
+        <li>The last check has to cover the records the caller will use. Verifying a zone’s keys only gets you part of the way there.</li>
       </ul>
+
       <h2>References</h2>
       <ul>
-        <li><a href="https://www.rfc-editor.org/info/rfc4035/">RFC 4035, DNSSEC protocol modifications</a></li>
-        <li><a href="https://github.com/arunrajansharma/Domain-Name-Service-Resolver-with-DNSSEC">Original MyDig resolver and DNSSEC experiment</a></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc4035.html#section-5">RFC 4035, Authenticating DNS Responses</a></li>
+        <li><a href="https://www.iana.org/dnssec/files">IANA, DNSSEC Trust Anchors and Rollovers</a></li>
+        <li><a href="https://github.com/arunrajansharma/Domain-Name-Service-Resolver-with-DNSSEC">Original MyDig repository</a></li>
       </ul>
     </article>
   );

@@ -22,8 +22,8 @@ export default function Blog() {
             <>
             <article className="list-item">
               <p className="date">Project documented in 2017 <small>· Published <time dateTime="2026-12-03">December 3, 2026</time></small></p>
-              <h3><Link href="/blog/how-a-dns-resolver-knows-which-answer-to-trust">How a DNS Resolver Knows Which Answer to Trust</Link></h3>
-              <p>Follow a live DNS query from the root to an authoritative answer, then trace how the resolver authenticates that answer with DNSSEC.</p>
+              <h3><Link href="/blog/how-a-dns-resolver-knows-which-answer-to-trust">The DNS Answer My Resolver Hadn’t Checked</Link></h3>
+              <p>A DNSSEC check in my 2017 resolver verified a zone’s key. Revisiting MyDig showed what it takes to verify the address a caller actually uses.</p>
               <p><Link className="text-link" href="/blog/how-a-dns-resolver-knows-which-answer-to-trust">Read the article</Link></p>
             </article>
             <article className="list-item">
