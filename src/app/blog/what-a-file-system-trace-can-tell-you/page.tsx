@@ -4,14 +4,15 @@ import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "What a File System Trace Can Tell You";
-const description = "A tracing file system records what an application did. Replaying the trace exposes how much the outcome depends on the state it started with.";
+const description = "A tracing file system I built with Arunesh Pandey records file operations. A two-directory example shows what happens when you try to replay them.";
 const project = "https://github.com/arunrajansharma/trfs---A-tracing-file-System-";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/blog/what-a-file-system-trace-can-tell-you" },
-  openGraph: { title, description, type: "article", publishedTime: "2026-12-02", authors: ["Arun Rajan"] },
+  openGraph: { title, description, type: "article", publishedTime: "2026-12-02", authors: ["Arun Rajan"], siteName: "Learn with Arun Rajan" },
+  twitter: { card: "summary", title, description },
 };
 
 export default function Article() {
@@ -23,9 +24,8 @@ export default function Article() {
       <p><em>{description}</em></p>
       <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
 
-      <p>A trace records an application trying to create a directory called <code>reports</code>. Replay that operation in an empty, writable directory and it succeeds. Replay it where <code>reports</code> already exists and it fails. Both runs issue the same operation. The difference is what was already on disk.</p>
-      <p>That distinction makes a tracing file system an interesting systems project. A trace can explain what an application tried to do. To reproduce the outcome, you also need to know the state the operation ran against.</p>
-      <p>Arunesh Pandey and I explored this in <strong>trfs</strong>, a Linux tracing file system project. We built a layer that recorded selected file system operations and a user-space tool called <code>treplay</code> that replayed recorded activity. The examples here illustrate the design. The public repository contains the project notes, and the original implementation is unavailable there. <a href={project}>Read the original trfs project notes</a>.</p>
+      <p>Arunesh Pandey and I built a small tracing file system called <code>trfs</code> for Linux. It sat above an existing file system, watched selected operations, and wrote a trace that a separate program could replay. That last part is what makes the project interesting to revisit. Once you turn a record of an operation back into an operation, the state of the destination matters.</p>
+      <p>Take the smallest useful example. A program tries to create a directory named <code>reports</code>. Run the same operation in two writable directories, one with <code>reports</code> already present and one without it, and the results differ. The command was the same. To explain what happened, you need to know which file system state it ran against. The example is illustrative. The public repo preserves our project notes, and the original implementation is unavailable there. <a href={project}>Original project notes</a>.</p>
 
       <h2>Follow one operation down the stack</h2>
       <p>When the application calls <code>mkdir("reports")</code>, Linux routes the request through its Virtual File System, or VFS. The VFS gives programs a common interface for file operations across different file systems. On a mount using <code>trfs</code>, the request passes through the tracing layer to the backing file system, which creates the directory if the operation succeeds.</p>
@@ -39,17 +39,17 @@ export default function Article() {
           <section>
             <strong>Operation path</strong>
             <div className="down" aria-hidden="true">↓</div>
-            <div className="node dp">Backing file system handles mkdir</div>
+            <div className="node dp">Backing file system handles mkdir and returns a status</div>
           </section>
           <section>
             <strong>Trace path</strong>
             <div className="down" aria-hidden="true">↓</div>
-            <div className="node">Trace file records selected activity</div>
+            <div className="node">If tracing this operation is enabled, record it in the trace file</div>
             <div className="down" aria-hidden="true">↓</div>
             <div className="node">treplay reads it later</div>
           </section>
         </div>
-        <figcaption>The request continues to the backing file system. Recorded activity takes a separate path through the trace file.</figcaption>
+        <figcaption>The operation returns a status to the caller. The recorded activity is available to a separate process later.</figcaption>
       </figure>
       <p>The prototype supported operations including directory creation, file opens, reads, and writes. A companion utility used a bitmap to control what the layer recorded. You could turn off read tracing and keep recording directory creation. Reads would still run. They would simply leave no record in that trace.</p>
 
@@ -61,11 +61,11 @@ export default function Article() {
         <div className="twocol">
           <section>
             <strong>reports is absent</strong>
-            <div className="node dp">Creates the directory</div>
+            <div className="node dp">Success · reports now exists</div>
           </section>
           <section>
             <strong>reports already exists</strong>
-            <div className="node bad">Fails with EEXIST</div>
+            <div className="node bad">EEXIST · reports still exists</div>
           </section>
         </div>
         <figcaption>Illustrative replay outcomes for the same operation against two starting states.</figcaption>
@@ -74,7 +74,7 @@ export default function Article() {
 
       <h2>Choose what the trace needs to answer</h2>
       <p>For diagnosis, the operation, path, and outcome may be enough to explain why a directory creation failed. Replaying a write faithfully can require much more, such as the offset, the data written, and any earlier operations that established the file’s state. Recording payloads increases trace volume and can capture sensitive data. Replaying recorded operations can also modify the destination, so a scratch directory is a useful place to run the experiment.</p>
-      <p>The design question is which details you need for the investigation. A compact trace can answer “What did this application try?” Reproducing the effect requires a record and a starting state that together explain the operation’s result.</p>
+      <p>If I were defining a trace format for this example, I’d start with the question the reader needs it to answer. An operation name and a path are useful when you’re looking for who tried to create a directory. If the purpose is to rerun a workload, you need enough of the starting state and the sequence of earlier operations to make the result meaningful.</p>
 
       <h2>Key Takeaways</h2>
       <ul>

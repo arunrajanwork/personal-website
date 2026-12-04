@@ -4,14 +4,15 @@ import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "What It Takes to Replicate SQLite";
-const description = "A Stanford course prototype shows how Raft keeps replicas in sync, why a read can go stale, and what changes when a transaction spans two groups.";
+const description = "Our Stanford SQLite prototype could replicate a reservation. One booking shows why current reads and transactions across groups take additional work.";
 const paper = "https://www.scs.stanford.edu/20sp-cs244b/projects/Distributed%20SQLite.pdf";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/blog/what-it-takes-to-replicate-sqlite" },
-  openGraph: { title, description, type: "article", publishedTime: "2026-12-02", authors: ["Arun Rajan"] },
+  openGraph: { title, description, type: "article", publishedTime: "2026-12-02", authors: ["Arun Rajan"], siteName: "Learn with Arun Rajan" },
+  twitter: { card: "summary", title, description },
 };
 
 export default function Article() {
@@ -34,9 +35,9 @@ export default function Article() {
       <p><em>{description}</em></p>
       <p className="article-byline">Arun Rajan · Spring 2020 course project · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
 
-      <p>A customer books the last seat at a concert. SQLite saves the reservation and the service confirms it. Then the machine goes down. When another machine takes over, it needs to know the seat is already taken. And if the customer later moves the booking to another concert, the service has to give up one seat and reserve another as a single operation.</p>
-      <p>Those are three different problems in the life of one booking. The service must preserve the original write, tell a reader whether it has current information, and coordinate a change that touches two databases.</p>
-      <p>In Spring 2020, my team explored these boundaries in <strong>Distributed SQLite</strong>, a Stanford CS244B course project I worked on as part of my Stanford certificate coursework. The paper’s authors, in order, are Arun Rajan, Ethan (Zhexin) Qiu, Esther (Cuiping) Fang, and Purva Kamat. The booking service is an illustrative example. <a href={paper}>Read the Stanford-hosted project paper (PDF)</a>.</p>
+      <p>In Spring 2020, my Stanford CS244B team put SQLite behind Raft. SQLite already knew how to run a transaction on one machine. We wanted a service that could keep a copy of the data on several machines and recover when a machine went away. Once we could replicate an update, we still had to decide when a read was current and what to do when a transaction crossed two groups.</p>
+      <p>Consider a concert booking. A customer reserves seat 12 and gets a confirmation. Then the leader goes down. A new leader needs to honor the booking. If the customer later moves to a different concert whose seats live in a separate Raft group, the system has to give up the original seat and confirm the new one together. I’ll use that example to explain what the prototype did at each point.</p>
+      <p><strong>Distributed SQLite</strong> was a team project for my Stanford certificate coursework. The paper’s authors, in order, are Arun Rajan, Ethan (Zhexin) Qiu, Esther (Cuiping) Fang, and Purva Kamat. <a href={paper}>Read the Stanford-hosted project paper (PDF)</a>.</p>
 
       <h2>Save the reservation on more than one machine</h2>
       <p>Start with the original booking. If three machines keep their own SQLite databases, they need to apply conflicting updates in the same order. Consider a reservation followed by a cancellation. Reverse the two operations and the final availability can change. Agreeing on the order of the updates is part of making the copies interchangeable.</p>
@@ -46,11 +47,15 @@ export default function Article() {
         <div className="diagram-node leader"><strong>Client → Leader</strong>Reserve seat 12 at Concert A</div>
         <div className="down">Leader sends the log entry to both followers</div>
         <div className="replicas">
-          <div className="diagram-node leader"><strong>Leader</strong>Entry stored · 1 of 2 needed</div>
-          <div className="diagram-node"><strong>Follower 1</strong>Entry stored · 2 of 2 needed</div>
+          <div className="diagram-node leader"><strong>Leader</strong>Entry stored</div>
+          <div className="diagram-node"><strong>Follower 1</strong>Entry stored</div>
           <div className="diagram-node"><strong>Follower 2</strong>Still catching up</div>
         </div>
-        <figcaption>Two of three replicas have stored the entry. Committing it in the Raft log and applying it to a local SQLite database are separate steps.</figcaption>
+        <div className="down">↓</div>
+        <div className="diagram-node leader"><strong>Two of three replicas have stored the entry</strong>The leader can commit it.</div>
+        <div className="down">↓</div>
+        <div className="diagram-node"><strong>Apply the committed entry</strong>Each replica updates its own SQLite database once it has the entry and knows it is committed.</div>
+        <figcaption>Log commitment and local database application are separate steps.</figcaption>
       </figure>
       <p>The same log can still produce different data if every replica evaluates an expression like <code>random()</code> for itself. For some nondeterministic SQL expressions, the prototype evaluated the expression on the leader and replicated the resulting value. That made replay consistent for the expressions it supported.</p>
 
@@ -74,13 +79,11 @@ export default function Article() {
           <div className="diagram-node"><strong>Group B</strong>Concert B</div>
         </div>
         <div className="phase"><strong>Prepare request</strong><span>Coordinator → Group A: Release seat 12<br />Coordinator → Group B: Reserve seat 8</span></div>
-        <div className="phase"><strong>Votes</strong><span>Group A → Coordinator: Yes<br />Group B → Coordinator: No, seat 8 is taken</span></div>
-        <div className="phase"><strong>Final decision</strong><span>Coordinator → Both groups: Abort<br />The customer keeps seat 12 at Concert A.</span></div>
+        <div className="phase"><strong>Votes</strong><span>Group A → Coordinator: Yes, release is prepared<br />Group B → Coordinator: No, seat 8 is taken</span></div>
+        <div className="phase"><strong>Final decision</strong><span>Coordinator → Both groups: Abort<br />Group A leaves seat 12 reserved at Concert A.</span></div>
         <figcaption>This example follows the abort path. A prepared release only becomes final after a commit decision.</figcaption>
       </figure>
       <p>What if both groups vote yes and the coordinator disappears before Group A learns the outcome? Group B may already have received a commit decision. Group A cannot safely infer the outcome from a timeout. In standard two-phase commit, a prepared participant may have to wait until it can recover the decision. That is a production design concern beyond what this course prototype establishes.</p>
-
-      <p>Follow the booking from start to finish and the responsibilities become easier to see. A Raft majority preserves the booking within one group. A strong read checks whether the answer reflects current state. Moving the booking across groups introduces a decision that both groups must be able to recover.</p>
 
       <h2>Key Takeaways</h2>
       <ul>

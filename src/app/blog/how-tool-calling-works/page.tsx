@@ -4,13 +4,14 @@ import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "How Tool Calling Works";
-const description = "Follow one object lookup from a model’s request to a Java function and back. Along the way, see what the application has to validate and what the call ID is for.";
+const description = "When a model asks for a file’s size, who actually looks it up? Follow a Java tool call from the request to the value it returns.";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/blog/how-tool-calling-works" },
-  openGraph: { title, description, type: "article", publishedTime: "2026-12-02", authors: ["Arun Rajan"] },
+  openGraph: { title, description, type: "article", publishedTime: "2026-12-02", authors: ["Arun Rajan"], siteName: "Learn with Arun Rajan" },
+  twitter: { card: "summary", title, description },
 };
 
 export default function Article() {
@@ -110,10 +111,10 @@ export default function Article() {
       <p><em>{description}</em></p>
       <p className="article-byline">Arun Rajan · <time dateTime="2026-12-02">December 2, 2026</time> · Agentic Engineering</p>
 
-      <p>Suppose you ask an assistant, “How big is <code>reports/november.csv</code>?” The size lives in object storage. To answer with current data, the assistant needs a way to ask the storage system. We can give the model a description of a tool called <code>lookupObject</code> and let the application decide whether to run the lookup the model proposes.</p>
-      <p>That exchange is <strong>tool calling</strong>. Here is one complete round trip for a tool that runs in your application.</p>
+      <p>While building the tool interfaces in <code>basic-agent</code>, I used a small question to pin down who does what. “How big is <code>reports/november.csv</code>?” A model can turn that question into a request to look up the file. The number I want in the answer has to come from the application that can actually read the catalog.</p>
+      <p>In the Java example below, the catalog is a map and the model request is scripted. That keeps the boundary visible. The request goes in with a tool name, arguments, and an ID. The result comes back with a file size and the same ID. Once you can follow that exchange in one process, the messages sent to a model provider are easier to make sense of.</p>
       <figure className="tool-diagram">
-        <div className="diagram-title">One round trip for a client-executed tool</div>
+        <div className="diagram-title">What crosses the model boundary</div>
         <ol className="message-flow">
           <li><strong className="diagram-route">1. App → Model</strong><span>Send the user’s question and the <code>lookupObject</code> definition.</span></li>
           <li><strong className="diagram-route">2. Model → App</strong><span>Request <code>lookupObject</code> with an object key and a call ID.</span></li>
@@ -123,9 +124,9 @@ export default function Article() {
         </ol>
         <figcaption>The model proposes the lookup. Your application decides whether to run it and sends the observation back.</figcaption>
       </figure>
-      <p>OpenAI and Anthropic use different message formats for this exchange. The examples below use a local Java representation so we can follow the same idea without an API key.</p>
+      <p>The diagram shows the full exchange in an application. The runnable example starts at step 3 with a prepared request. It checks that the name is registered and the object key is present. An application connected to real storage would also check whether the caller may read that object.</p>
 
-      <h2>1. Give the model a tool it can describe</h2>
+      <h2>Give the model just enough information to ask</h2>
       <p>A tool definition has a name, a description, and an input schema. The description tells the model when the tool is useful. The schema describes the expected arguments. For <code>lookupObject</code>, a minimal schema could look like this:</p>
       <figure className="code-example">
         <figcaption>JSON · Input schema</figcaption>
@@ -140,13 +141,9 @@ export default function Article() {
       </figure>
       <p>The model can then ask for <code>lookupObject</code> with <code>{"{\"key\": \"reports/november.csv\"}"}</code>. Your application still has to check whether the caller may read metadata for that object. The schema can tell you whether <code>key</code> is a string. Access depends on the identity and permissions of the caller.</p>
 
-      <h2>2. Keep the request stable until execution</h2>
-      <p>In Java, a <code>ToolCall</code> can carry an ID, the tool name, and a map of arguments. A record makes the map reference final. The map and any lists nested in it can still be mutable. Imagine a bulk lookup that accepts a list of object keys. If that list changes through a shared reference after an access check, execution may read a different set of objects.</p>
-      <p>For this project I used an immutable snapshot of the JSON argument tree. Each map and list is copied and frozen. Immutable values such as strings can be shared. That gives validation and execution the same input, and lets a batch of calls use a simple, shallow snapshot of its list.</p>
-
-      <h2>3. Run the tool and return the matching result</h2>
+      <h2>Run the lookup and keep its ID</h2>
       <p>The application uses the requested name to find an implementation in a registry. Exact-name lookup means the advertised name and the execution target use the same identifier. Rejecting a duplicate registration prevents the target from changing silently during setup.</p>
-      <p>Here’s the success path, after the application has checked the request. The application reads the value associated with <code>key</code> and includes the original call ID in the result.</p>
+      <p>Here’s the success path after the application has checked the request. The application reads the value associated with <code>key</code> and includes the original call ID in the result.</p>
       <figure className="code-example">
         <figcaption>Java · Look up the object and correlate the result</figcaption>
         <pre tabIndex={0} aria-label="Java lookup and result excerpt"><code>{`var key = call.args().get("key");
@@ -217,9 +214,12 @@ class ToolCallDemo {
       </figure>
       <p>The demo has two failure cases with different meanings. Invalid input is rejected before the tool runs. A missing object is a result the lookup actually returned. A storage timeout would be a third case. For a write tool, a timeout can leave you unsure whether the operation took effect, so a runtime needs more evidence before repeating it.</p>
 
-      <h2>How one exchange becomes a loop</h2>
-      <p>Suppose the November report is missing. The model might use that observation to check a different key, if the request gives it a reason to do so. This is the idea that connects tool calling to ReAct. A tool’s observation can inform the next decision. Toolformer studies a different part of the system, using training examples with API calls and results to teach models where tool use helps.</p>
-      <p>For a fixed metadata lookup, one exchange is a useful starting point. When the next action genuinely depends on the result, a runner can repeat the exchange within a step budget and stop when the model returns a final answer. The choice between a fixed sequence and model-directed steps is a design decision you can make independently of the tool interface.</p>
+      <h2>What changes when a tool takes a list?</h2>
+      <p>The demo passes a single key in an immutable map. In <code>basic-agent</code>, a tool can accept arguments that contain nested maps and lists. A final reference on a Java record keeps the reference fixed. It doesn’t stop another caller from mutating the list it points to. If you check access to three keys and another caller adds a fourth before the tool runs, the check and the execution operate on different inputs.</p>
+      <p>That’s why <code>ToolCall</code> in the project copies and freezes the argument tree. The <a href="https://github.com/arunrajanwork/basic-agent">project repository</a> contains these request and result types and the tool registry. The runnable lookup on this page is a self-contained example.</p>
+
+      <h2>When the result determines what to do next</h2>
+      <p>A missing November report might be the answer. If the user asked for the latest available report, it might instead be a reason to look up October. The same tool can support either choice. The application needs a runner to manage the exchange, preserve the results, and stop when it has reached its limits. ReAct is one useful reference for how observations inform subsequent actions.</p>
 
       <h2>Key Takeaways</h2>
       <ul>
@@ -233,7 +233,6 @@ class ToolCallDemo {
         <li><a href="https://developers.openai.com/api/docs/guides/function-calling">OpenAI, Function calling</a></li>
         <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works">Anthropic, How tool use works</a></li>
         <li><a href="https://arxiv.org/abs/2210.03629">Yao et al., ReAct</a></li>
-        <li><a href="https://arxiv.org/abs/2302.04761">Schick et al., Toolformer</a></li>
         <li><a href="https://www.anthropic.com/research/building-effective-agents">Anthropic, Building effective agents</a></li>
         <li><a href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/">OpenAI, A practical guide to building agents</a></li>
       </ul>

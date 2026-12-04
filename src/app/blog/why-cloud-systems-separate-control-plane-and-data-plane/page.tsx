@@ -4,13 +4,14 @@ import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "./article.css";
 
 const title = "Why Cloud Systems Separate the Control Plane and Data Plane";
-const description = "How local state, delegated authority and independent failure boundaries help distributed systems keep serving workloads during infrastructure failures.";
+const description = "When a cloud management service fails, can an existing bucket still serve reads? Trace the dependencies that decide which operations survive.";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/blog/why-cloud-systems-separate-control-plane-and-data-plane" },
-  openGraph: { title, description, type: "article", publishedTime: "2026-11-27", authors: ["Arun Rajan"] },
+  openGraph: { title, description, type: "article", publishedTime: "2026-11-27", authors: ["Arun Rajan"], siteName: "Learn with Arun Rajan" },
+  twitter: { card: "summary", title, description },
 };
 
 export default function Article() {
@@ -18,83 +19,50 @@ export default function Article() {
     <article className="journal-article">
       <Link className="text-link" href="/blog">All writing</Link>
       <h1>Why Cloud Systems Separate the Control Plane and Data Plane</h1>
-      <ArticleReadingGuide minutes={10} background="Graduate systems coursework or cloud infrastructure experience" />
+      <ArticleReadingGuide minutes={6} background="Introductory distributed systems or basic cloud infrastructure" />
 <p><em>How local state, delegated authority and independent failure boundaries help distributed systems keep serving workloads during infrastructure failures.</em></p>
 <p className="article-byline">Arun Rajan · November 27, 2026 · Distributed systems</p>
-<p>Imagine a cloud provider experiencing an outage in its virtual machine provisioning service. Customers attempting to launch new instances receive errors. Meanwhile, thousands of existing virtual machines continue executing database transactions, processing data and serving application traffic.</p>
-<p>How can a cloud service experience an outage while its existing resources remain operational? What determines which operations survive and which become unavailable?</p>
-<p>The answers lie in the separation of the <strong>control plane and data plane</strong>, and in how these planes exchange state.</p>
-<h2>Creating a resource versus using it</h2>
-<p>Consider a request to provision a managed database. The service may need to authorize the caller, validate quotas, allocate compute and storage, configure networking, persist resource metadata and execute a provisioning workflow. Each of these steps can involve a separate distributed service.</p>
-<p>Once the database has been provisioned, executing a query may require a much smaller set of dependencies. The database engine processes the query, reads or writes storage and returns a result.</p>
-<figure><div className="twocol"><section><b>Provisioning path</b><div className="node cp">Create database</div><div className="down">↓</div><div className="node cp">Provisioning workflow</div><div className="down">↓</div><div className="row"><div className="node">Quota</div><div className="node">Metadata</div><div className="node">Compute</div></div></section><section><b>Query path</b><div className="node dp">SQL client</div><div className="down">↓</div><div className="node dp">Database engine</div><div className="down">↓</div><div className="node dp">Storage</div></section></div><figcaption>Figure 1. Provisioning and query execution have different dependency graphs.</figcaption></figure>
-<p>These different dependency graphs motivate the division of a cloud service into two logical planes. The control plane establishes, modifies and coordinates the state under which the service operates. The data plane executes the customer's workload using that state.</p>
-<table><tr><th>Control plane</th><th>Data plane</th></tr><tr><td>Resource provisioning and deletion</td><td>Request execution</td></tr><tr><td>Configuration and placement</td><td>Data processing and storage I/O</td></tr><tr><td>Lifecycle management</td><td>Operation of provisioned resources</td></tr><tr><td>Policy administration</td><td>Policy enforcement</td></tr></table>
-<p>Both planes may consist of load-balanced services, databases, queues and replicated processes. Their responsibilities give rise to different architectural requirements.</p>
-<h2>Different traffic, different constraints</h2>
-<p>Consider an illustrative object storage service that hosts one million buckets. Over a day, it might process 35,000 bucket management operations and 600 million object reads and writes. The runtime request volume exceeds the management request volume by more than four orders of magnitude.</p>
-<p>Provisioning workflows may tolerate seconds or minutes of latency and substantial coordination. Individual storage requests often have much tighter latency and throughput objectives. Independent scaling and resource pools allow engineers to accommodate both patterns while reducing interference between them.</p>
-<p>Every required synchronous dependency can also introduce another opportunity for a request to fail. If five independent dependencies each have 99.9% availability, their joint availability is approximately:</p>
-<p><strong>0.999⁵ ≈ 99.50%</strong></p>
-<p>This is a simplified model, since real failures can be correlated and availability depends on request semantics and recovery mechanisms.</p>
-<blockquote>Which dependencies are necessary to create a resource, and which must remain available for every subsequent operation?</blockquote>
-<p>Oracle Cloud Infrastructure (OCI) describes this distinction explicitly. Its resilience documentation states that existing compute instances, attached block volumes and associated virtual networking can remain operational when a logical data center is isolated from regional management functions. Regional services are also designed to continue operating when isolated from global control-plane functions. <sup><a href="#ref-1" aria-label="Reference 1">[1]</a></sup></p>
-<h2>Centralized coordination, distributed execution</h2>
-<p>The Google File System (GFS), published in 2003, provides an early example of centralized metadata management alongside distributed data transfer. <sup><a href="#ref-2" aria-label="Reference 2">[2]</a></sup> A single master maintains the filesystem namespace, file-to-chunk mappings and chunk replica locations. Chunkservers store the actual contents. The master persists namespace and mapping changes in its operation log, while replica locations are reconstructed from chunkservers.</p>
-<figure><div className="row"><div className="node dp">Client</div><div className="edge">⇄ Metadata lookup ⇄</div><div className="node cp">GFS master</div></div><div className="down">↓ Direct file transfer</div><div className="row"><div className="node dp">Chunkserver A</div><div className="node dp">Chunkserver B</div><div className="node dp">Chunkserver C</div></div><figcaption>Figure 2. GFS separates metadata coordination from bulk data transfer.</figcaption></figure>
-<p>If 1,000 clients each read at 100 MB/s, proxying file contents through the master would introduce 100 GB/s of aggregate data transfer through a single component. Keeping these transfers outside the master makes centralized coordination practical at much larger scale.</p>
-<p>GFS delegates mutation ordering through leases. The master grants one replica authority as the primary for a chunk. That primary orders mutations during its lease, and the replicas apply them in the same order. A lease initially lasts 60 seconds and may be extended through heartbeats.</p>
-<p>During a master failure, clients with usable cached metadata can continue reading available chunks. Writes to existing chunks may continue while a valid lease remains in effect. Operations that require a new lease or modify the namespace generally need an active master. Shadow masters can also support read-only access, potentially with slightly delayed metadata.</p>
-<p>The independence of GFS from its master varies by operation and over time.</p>
-<h2>Local recovery and coordinated recovery</h2>
-<p>Kubernetes illustrates the same distinction through a declarative management model. A user specifies desired state, such as a Deployment with three replicas. Controllers observe cluster state through the API server and work toward convergence, while the scheduler selects nodes and kubelets manage assigned Pods. <sup><a href="#ref-3" aria-label="Reference 3">[3]</a></sup></p>
-<p>Suppose the API server becomes unavailable. Existing containers can continue executing while their runtime dependencies remain healthy. A kubelet may even restart a failed container in an existing Pod. However, replacing the Pods from a failed worker on other nodes generally requires an operational API server and scheduling path. <sup><a href="#ref-4" aria-label="Reference 4">[4]</a></sup></p>
-<figure><div className="node cp">API server unavailable</div><div className="down">↓</div><div className="twocol"><section><b>Healthy worker</b><div className="node dp">kubelet + container runtime</div><div className="node dp">Local container restart</div></section><section><b>Failed worker</b><div className="node bad">Node unavailable</div><div className="node bad">Replacement needs scheduling</div></section></div><figcaption>Figure 3. Local recovery can proceed during failures that prevent coordinated recovery.</figcaption></figure>
-<p>Local recovery uses state already present on a node. Coordinated recovery requires the ability to observe, agree on or modify distributed state. A system can support the former during failures that prevent the latter.</p>
-<h2>Static stability and recovery capacity</h2>
-<p>Amazon calls a related resilience property <em>static stability</em>. A statically stable system continues performing its intended workload during specified failures using capacity and state established beforehand. <sup><a href="#ref-5" aria-label="Reference 5">[5]</a></sup></p>
-<p>Suppose an application serves 2,400 requests per second across three availability zones (AZs). Each initially supports 1,000 requests per second. The loss of one AZ leaves a capacity deficit of 400 requests per second. The application now depends on provisioning additional infrastructure during an outage.</p>
-<figure><div className="twocol"><section><b>Reactive recovery</b><div className="bars"><div className="bar" style={{ height: 100 }}>1,000</div><div className="bar" style={{ height: 100 }}>1,000</div><div className="bar lost" style={{ height: 100 }}>Lost</div></div><div className="sum bad">2,000 / 2,400 requests/s</div></section><section><b>Pre-provisioned capacity</b><div className="bars"><div className="bar" style={{ height: 120 }}>1,200</div><div className="bar" style={{ height: 120 }}>1,200</div><div className="bar lost" style={{ height: 120 }}>Lost</div></div><div className="sum dp">2,400 / 2,400 requests/s</div></section></div><figcaption>Figure 4. Pre-provisioned capacity absorbs the loss of one AZ.</figcaption></figure>
-<p>If each zone instead supports 1,200 requests per second before the failure, the remaining two can absorb the demand. Under ideal assumptions of equal zone capacity and freely redistributable traffic, the minimum capacity multiplier to withstand one lost zone is:</p>
-<p><strong>Capacity multiplier = N / (N − 1)</strong></p>
-<table><tr><th>Availability zones</th><th>Minimum additional capacity</th></tr><tr><td>2</td><td>100%</td></tr><tr><td>3</td><td>50%</td></tr><tr><td>4</td><td>33.3%</td></tr><tr><td>5</td><td>25%</td></tr></table>
-<p>Pre-provisioning has a direct economic cost. It also reduces the amount of work the system must perform under stress, when many customers may be attempting recovery simultaneously. Traffic redistribution itself must remain operational, and real deployments need headroom beyond this theoretical minimum.</p>
-<h2>Physical isolation and cell architecture</h2>
-<p>The planes can be logically independent and still share a physical failure boundary. Deploying both on the same hardware or infrastructure exposes them to correlated failures. OCI addresses this dimension through availability domains and fault domains, including isolation within smaller cloud regions. <sup><a href="#ref-6" aria-label="Reference 6">[6]</a></sup><sup><a href="#ref-7" aria-label="Reference 7">[7]</a></sup></p>
-<p>Service architects can further limit failure impact by partitioning a large runtime into cells. Each cell serves a bounded subset of resources and can have dedicated compute, queues and storage. <sup><a href="#ref-8" aria-label="Reference 8">[8]</a></sup></p>
-<figure><div className="row"><div className="node cp">Resource management</div><div className="node dp">Customer requests</div></div><div className="down">↓</div><div className="node">Request router</div><div className="down">↓</div><div className="row"><section className="cell"><b>Cell A</b><div className="node dp">Runtime</div><div className="node dp">Storage</div></section><section className="cell bad"><b>Cell B · impaired</b><div className="node bad">Runtime</div><div className="node bad">Storage</div></section><section className="cell"><b>Cell C</b><div className="node dp">Runtime</div><div className="node dp">Storage</div></section></div><figcaption>Figure 5. Dedicated cell dependencies can contain failures within one cell.</figcaption></figure>
-<p>Cells introduce trade-offs of their own. Resource placement, routing, migration and capacity balancing become more complicated. A shared router or downstream service can also become a source of correlated failures. The isolation boundary is only as strong as the dependencies it actually isolates.</p>
-<h2>When local state becomes stale</h2>
-<p>Control-plane independence becomes harder when a runtime operation requires recently updated state. Consider a storage gateway that enforces access permissions. An administrator revokes a user's authorization while one gateway is partitioned from the policy service.</p>
-<p>From the gateway's perspective, two events are indistinguishable. The administrator may have changed the policy, or the policy may have stayed the same. Refreshing from a stale local replica cannot establish which event occurred. The gateway can continue serving requests based on prior state, or enforce a freshness bound and reject requests once the bound is exceeded.</p>
-<p>Cryptographically signed, short-lived authorization tokens offer another approach. If a gateway has the verification key and the client can obtain tokens from an authoritative issuer, it can validate a token locally. Expiration bounds the duration of previously issued authorization, subject to clock skew and the issuer's policy freshness. <sup><a href="#ref-9" aria-label="Reference 9">[9]</a></sup></p>
-<p>Oracle's discussion of separating policy decision and enforcement points provides a related architectural example. <sup><a href="#ref-10" aria-label="Reference 10">[10]</a></sup> Independence of enforcement from resource management remains compatible with dependencies on an authorization authority. System designers must define which failures the service is expected to tolerate and how quickly policy changes must take effect.</p>
-<p>There is an instructive similarity between time-limited authorization tokens and GFS leases. Both are mechanisms for delegated, bounded authority. Their semantics differ, but both reduce communication with a central authority while placing conditions on how long local operation can safely continue.</p>
-<h2>Designing for failure at the operation level</h2>
-<p>The Google File System, Kubernetes and contemporary cloud infrastructure illustrate different approaches to separating management and execution. A system can serve existing workloads during a management outage and still need functioning coordination to create resources, repair replicas or enforce new configuration.</p>
-<p>When designing a distributed service, the useful questions are specific to each operation.</p>
-<ul><li>Which dependencies are required to create and use a resource?</li><li>What information is locally available during a failure?</li><li>Which recovery actions can take place using existing state?</li><li>How long may that state remain valid?</li><li>What physical and logical dependencies can cause correlated failures?</li></ul>
-<p>The answers determine the actual availability that customers experience. Separating the planes gives engineers a way to structure those answers and design services that continue performing useful work even when parts of their management infrastructure are unavailable.</p>
-<section aria-labelledby="key-takeaways">
-  <h2 id="key-takeaways">Key Takeaways</h2>
-  <ul>
-    <li><strong>Separate resource creation from resource execution.</strong> Minimize the data plane's runtime dependencies on provisioning and management services to improve availability and scalability.</li>
-    <li><strong>Design for static stability.</strong> Maintain sufficient capacity and locally available state to continue serving workloads during failures without requiring additional provisioning.</li>
-    <li><strong>Isolate failure boundaries.</strong> Logical separation, independent resource pools, availability domains and cell-based architectures help contain failures and reduce correlated outages.</li>
-    <li><strong>Balance local autonomy with consistency.</strong> Cached metadata, leases and signed tokens reduce centralized coordination, but their validity and freshness determine how long independent operation can safely continue.</li>
-  </ul>
-</section>
+<p>Working on control-plane APIs and asynchronous provisioning taught me to ask a specific question about a cloud service. After a resource has been created, what does the next customer request still depend on?</p>
+<p>Consider an object store. A customer wants to create a bucket. Another customer wants to read an object from a bucket that already exists. Both call the same service, but the two requests have different work to do. If the regional provisioning service is down, which request can still succeed?</p>
+
+<h2>Start with one existing object</h2>
+<p>Creating a bucket may involve a quota check, a placement decision, and recording who owns the resource. Reading an existing object needs a way to locate it, decide whether to serve it, and fetch the bytes. The management functions make up the <strong>control plane</strong>. The services that process requests against the resources make up the <strong>data plane</strong>.</p>
+<figure>
+  <div className="twocol">
+    <section><strong>Create a bucket</strong><div className="node cp">Check quota and pick placement</div><div className="down" aria-hidden="true">↓</div><div className="node cp">Record the resource and its owner</div></section>
+    <section><strong>Read an existing object</strong><div className="node dp">Find the object and check access</div><div className="down" aria-hidden="true">↓</div><div className="node dp">Return bytes from storage</div></section>
+  </div>
+  <figcaption>These are two paths through an illustrative object store. A provisioning failure can leave the read path available if the read’s own dependencies are healthy.</figcaption>
+</figure>
+<p>Calling something a data-plane operation doesn’t make it independent. If the read has to call the provisioning database every time it needs a bucket location, that database is now on the read path. One classic example of a different design is the Google File System. A client obtained chunk locations from the master and transferred file data directly with chunkservers. Cached locations let it avoid asking the master for every operation, within the limits of the cached information. <a href="#ref-2">Google File System paper</a>.</p>
+
+<h2>Recovering capacity is a different request</h2>
+<p>Now suppose a storage worker fails during the same incident. If the object has a healthy replica and requests can reach it, reads can continue. If traffic exceeds the remaining workers’ capacity, creating replacements might require the management path that just went down. The question changes from “Can this worker handle a read?” to “Can the system recover enough capacity without provisioning anything?”</p>
+<p>For example, suppose three availability zones each serve up to 1,000 requests a second. Under even load and with one zone gone, two zones can serve 2,000. If demand is 2,400, rerouting alone can’t make up the shortfall. Provisioning each zone for 1,200 ahead of time gives the remaining two a combined capacity of 2,400, assuming dependencies and traffic distribution can sustain it. That’s the trade-off behind static stability. You pay for capacity before the failure so recovery can use resources that already exist. <a href="#ref-5">AWS on static stability using availability zones</a>.</p>
+<p>Kubernetes has a related distinction. A healthy worker’s kubelet can restart a container it already manages. Replacing a workload on another node involves cluster-level coordination and scheduling. The operations sound similar to a caller who just wants the workload back, but they rely on different components. <a href="#ref-3">Kubernetes cluster architecture</a> · <a href="#ref-4">Pod lifecycle</a>.</p>
+
+<h2>When the information changes during an outage</h2>
+<p>Suppose the bucket is still serving reads and its owner revokes a credential. If the data plane checks access from locally available policy, it can keep working during a management outage. How long might it keep honoring a permission that was just revoked?</p>
+<p>There’s no blanket answer. A service might accept a signed grant until its expiry, expire cached policy after a short period, or require a fresh policy decision for sensitive operations. The first two limit how stale a decision can become if their expiry rules are enforced. The last adds a dependency to the request path. The useful part of the design is being explicit about which operations can use older information, for how long, and what they do when that limit is reached. <a href="#ref-9">JWT expiration semantics</a> · <a href="#ref-10">OCI on separating policy decision and enforcement</a>.</p>
+
+<h2>Follow the request to the failure boundary</h2>
+<p>Even with a clean management boundary, shared runtime dependencies can still make customers fail together. A cell-based service puts groups of resources behind separate runtime stacks so a failure in one cell can affect fewer customers. The request router and any shared dependencies still need scrutiny. A cell diagram that omits a global lookup on every request can hide the very dependency you were trying to remove. <a href="#ref-8">AWS on cell-based architecture</a>.</p>
+<p>For the object store, I’d review four operations individually. Creating a bucket needs management. Reading existing data can survive if the route, replica, and authorization decision are available. Replacing a replica needs coordination and capacity. Enforcing a fresh revocation needs a way to deliver it or a bound on the older grant. That’s a more useful design review than asking whether the service as a whole is up.</p>
+
+<h2 id="key-takeaways">Key Takeaways</h2>
+<ul>
+  <li>Trace the dependencies of an operation after provisioning finishes. That is where control-plane coupling can persist.</li>
+  <li>Work can continue during a management outage when the required data, permissions, and capacity are already available.</li>
+  <li>Local decisions need freshness bounds. Separate runtime stacks help only where their dependencies are also separated.</li>
+</ul>
 <h2>References</h2>
-<p id="ref-1" className="article-reference">1. <a href="https://www.oracle.com/cloud/iaas/faq.html">Oracle. OCI Resilience and Availability FAQ</a>.</p>
-<p id="ref-2" className="article-reference">2. <a href="https://research.google/pubs/the-google-file-system/">S. Ghemawat, H. Gobioff and S.-T. Leung. The Google File System. SOSP, 2003</a>.</p>
-<p id="ref-3" className="article-reference">3. <a href="https://kubernetes.io/docs/concepts/architecture/">Kubernetes. Cluster Architecture</a> and <a href="https://kubernetes.io/docs/concepts/architecture/controller/">Controllers</a>.</p>
-<p id="ref-4" className="article-reference">4. <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">Kubernetes. Pod Lifecycle</a>.</p>
-<p id="ref-5" className="article-reference">5. <a href="https://aws.amazon.com/builders-library/static-stability-using-availability-zones/">Amazon Builders’ Library. Static Stability Using Availability Zones</a>.</p>
-<p id="ref-6" className="article-reference">6. <a href="https://blogs.oracle.com/cloud-infrastructure/first-principles-shrink-wrap-the-cloud-scale">Oracle Cloud Infrastructure. First Principles: Shrink Wrap the Cloud Scale</a>.</p>
-<p id="ref-7" className="article-reference">7. <a href="https://blogs.oracle.com/cloud-infrastructure/using-availability-domains-and-fault-domains-to-improve-application-resiliency">L. Gabriel. Using Availability Domains and Fault Domains to Improve Application Resiliency. Oracle, 2018</a>.</p>
-<p id="ref-8" className="article-reference">8. <a href="https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/what-is-a-cell-based-architecture.html">AWS. What Is a Cell-Based Architecture?</a>.</p>
-<p id="ref-9" className="article-reference">9. <a href="https://www.rfc-editor.org/rfc/rfc7519">M. Jones, J. Bradley and N. Sakimura. JSON Web Token (JWT), RFC 7519. IETF, 2015</a>.</p>
-<p id="ref-10" className="article-reference">10. <a href="https://blogs.oracle.com/cloud-infrastructure/pdppep-zerotrust-oracle-cloud">S. Bhamidipati. Decoupling Policy Decision and Enforcement Points to Support Zero-Trust Architecture on Oracle Cloud. Oracle, 2024</a>.</p>
+<p id="ref-2" className="article-reference"><a href="https://research.google/pubs/the-google-file-system/">S. Ghemawat, H. Gobioff and S.-T. Leung. The Google File System. SOSP, 2003</a>.</p>
+<p id="ref-3" className="article-reference"><a href="https://kubernetes.io/docs/concepts/architecture/">Kubernetes. Cluster Architecture</a> and <a href="https://kubernetes.io/docs/concepts/architecture/controller/">Controllers</a>.</p>
+<p id="ref-4" className="article-reference"><a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">Kubernetes. Pod Lifecycle</a>.</p>
+<p id="ref-5" className="article-reference"><a href="https://aws.amazon.com/builders-library/static-stability-using-availability-zones/">Amazon Builders’ Library. Static Stability Using Availability Zones</a>.</p>
+<p id="ref-8" className="article-reference"><a href="https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/what-is-a-cell-based-architecture.html">AWS. What Is a Cell-Based Architecture?</a>.</p>
+<p id="ref-9" className="article-reference"><a href="https://www.rfc-editor.org/rfc/rfc7519">M. Jones, J. Bradley and N. Sakimura. JSON Web Token (JWT), RFC 7519. IETF, 2015</a>.</p>
+<p id="ref-10" className="article-reference"><a href="https://blogs.oracle.com/cloud-infrastructure/pdppep-zerotrust-oracle-cloud">S. Bhamidipati. Decoupling Policy Decision and Enforcement Points to Support Zero-Trust Architecture on Oracle Cloud. Oracle, 2024</a>.</p>
 
     </article>
   );
