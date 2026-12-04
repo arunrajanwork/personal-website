@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "How Tool Calling Works";
@@ -105,6 +106,7 @@ export default function Article() {
       `}</style>
       <Link className="text-link" href="/blog">All writing</Link>
       <h1>{title}</h1>
+      <ArticleReadingGuide minutes={5} background="Undergraduate programming or software engineering experience" />
       <p><em>{description}</em></p>
       <p className="article-byline">Arun Rajan · <time dateTime="2026-12-02">December 2, 2026</time> · Agentic Engineering</p>
 

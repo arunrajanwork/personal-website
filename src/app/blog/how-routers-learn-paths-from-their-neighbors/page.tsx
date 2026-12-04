@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "How Routers Learn Paths from Their Neighbors";
@@ -18,6 +19,7 @@ export default function Article() {
       <style>{`.routing-article pre { overflow-x: auto; padding: 14px; background: #14212c; color: #eef5fa; border-radius: 8px; font: .875rem/1.65 ui-monospace, monospace; }`}</style>
       <Link className="text-link" href="/blog#distributed-systems">Distributed Systems &amp; Cloud</Link>
       <h1>{title}</h1>
+      <ArticleReadingGuide minutes={4} background="Undergraduate data structures or networking" />
       <p><em>{description}</em></p>
       <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
       <p>H1 wants to reach H2, but H1 knows only one fact about the network. It can reach R1 at cost 2. For H1 to choose a route to H2, some information about the rest of the network has to arrive through R1. What should the neighbors send, and how does H1 turn it into a route?</p>

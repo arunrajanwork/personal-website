@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "What It Takes to Replicate SQLite";
@@ -29,6 +30,7 @@ export default function Article() {
       `}</style>
       <Link className="text-link" href="/blog#distributed-systems">Distributed Systems &amp; Cloud</Link>
       <h1>{title}</h1>
+      <ArticleReadingGuide minutes={7} background="Graduate systems coursework or experience with databases and replication" />
       <p><em>{description}</em></p>
       <p className="article-byline">Arun Rajan · Spring 2020 course project · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
 

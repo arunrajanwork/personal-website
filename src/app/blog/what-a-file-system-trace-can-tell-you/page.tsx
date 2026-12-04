@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "What a File System Trace Can Tell You";
@@ -18,6 +19,7 @@ export default function Article() {
     <article className="journal-article">
       <Link className="text-link" href="/blog#distributed-systems">Distributed Systems &amp; Cloud</Link>
       <h1>{title}</h1>
+      <ArticleReadingGuide minutes={4} background="Undergraduate operating systems or basic Linux familiarity" />
       <p><em>{description}</em></p>
       <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-02">December 2, 2026</time></p>
 

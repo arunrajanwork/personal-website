@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "./article.css";
 
 const title = "Why Cloud Systems Separate the Control Plane and Data Plane";
@@ -17,6 +18,7 @@ export default function Article() {
     <article className="journal-article">
       <Link className="text-link" href="/blog">All writing</Link>
       <h1>Why Cloud Systems Separate the Control Plane and Data Plane</h1>
+      <ArticleReadingGuide minutes={10} background="Graduate systems coursework or cloud infrastructure experience" />
 <p><em>How local state, delegated authority and independent failure boundaries help distributed systems keep serving workloads during infrastructure failures.</em></p>
 <p className="article-byline">Arun Rajan · November 27, 2026 · Distributed systems</p>
 <p>Imagine a cloud provider experiencing an outage in its virtual machine provisioning service. Customers attempting to launch new instances receive errors. Meanwhile, thousands of existing virtual machines continue executing database transactions, processing data and serving application traffic.</p>

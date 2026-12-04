@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ArticleReadingGuide from "../../../components/ArticleReadingGuide";
 import "../why-cloud-systems-separate-control-plane-and-data-plane/article.css";
 
 const title = "How a DNS Resolver Knows Which Answer to Trust";
@@ -17,6 +18,7 @@ export default function Article() {
     <article className="journal-article">
       <Link className="text-link" href="/blog#distributed-systems">Distributed Systems &amp; Cloud</Link>
       <h1>{title}</h1>
+      <ArticleReadingGuide minutes={5} background="Undergraduate networking or basic DNS knowledge" />
       <p><em>{description}</em></p>
       <p className="article-byline">Arun Rajan · Project documented in 2017 · Published <time dateTime="2026-12-03">December 3, 2026</time></p>
       <p>When you ask for the address of <code>nic.cz.</code>, the DNS root cannot give you the address. It can tell you where to ask about <code>cz.</code>. Later, a server returns an answer. How does your resolver know that the zone actually published it?</p>
