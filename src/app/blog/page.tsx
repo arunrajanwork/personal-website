@@ -47,7 +47,7 @@ export default function Blog() {
             <article className="list-item">
               <time className="date" dateTime="2026-11-27">November 27, 2026 · Distributed systems</time>
               <h3><Link href="/blog/why-cloud-systems-separate-control-plane-and-data-plane">Why Cloud Systems Separate the Control Plane and Data Plane</Link></h3>
-              <p>When a cloud management service fails, can an existing bucket still serve reads? Trace the dependencies that decide which operations survive.</p>
+              <p>How local state, delegated authority and independent failure boundaries help distributed systems keep serving workloads during infrastructure failures.</p>
               <p><Link className="text-link" href="/blog/why-cloud-systems-separate-control-plane-and-data-plane">Read the article</Link></p>
             </article>
             </>
